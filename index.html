@@ -99,6 +99,7 @@
               <canvas
                 id="game-canvas"
                 class="game-canvas"
+                tabindex="0"
                 aria-label="Parchment game environment with adjustable collimators and narrowed light rays"
                 aria-describedby="canvas-description"
               >
@@ -115,14 +116,21 @@
           <p class="folio-colophon">SIGILLUM · CUSTODIA · MEMORIA</p>
         </div>
         <p id="canvas-description" class="visually-hidden">
-          The canvas shows parallel golden rays, an adjustable collimator, and visible target apertures. Traveling rays narrow through the device and register alignment at an aperture. Use the arrow keys or W, A, S, and D to move the collimator, and Space to activate it.
+          The canvas shows parallel golden rays, an adjustable collimator, and visible target apertures. Level 2 has separately controlled left and right lanes. Click a lane to select it, click the device to activate it, or click the page to reposition it.
         </p>
         <div class="mechanism-panel">
+          <div id="lane-selector" class="lane-selector" role="group" aria-label="Select Level 2 lane" hidden>
+            <button class="lane-select-button" type="button" data-select-lane="0" aria-pressed="true">Left Lane</button>
+            <button class="lane-select-button" type="button" data-select-lane="1" aria-pressed="false">Right Lane</button>
+          </div>
           <div class="mechanism-readouts">
             <p id="mechanism-position" role="status" aria-live="polite">Position: X 50%, Y 50%</p>
             <p class="activation-readout">
               <span id="activation-lamp" class="activation-lamp" aria-hidden="true"></span>
               <span id="activation-status">Inactive</span>
+            </p>
+            <p id="control-feedback" class="control-feedback" role="status" aria-live="polite">
+              Selected Level 1. Move and activate the collimator.
             </p>
             <p id="target-status" class="target-readout" role="status" aria-live="polite">
               Activate the collimator and guide the ray into a target aperture.
@@ -139,10 +147,14 @@
               Activate Collimator
             </button>
           </div>
-          <p class="controls-hint">Move with Arrow keys or W, A, S, D. Press Space to activate or deactivate.</p>
+          <p class="controls-hint">
+            Arrows or W, A, S, D move. Space activates. P pauses; R restarts.
+            Click a lane to select it, the mechanism to activate it, or the page to reposition it.
+          </p>
         </div>
         <div class="game-controls environment-controls">
           <button id="pause-button" class="secondary-button" type="button">Pause</button>
+          <button id="restart-button" class="secondary-button" type="button">Restart Level</button>
           <p id="game-state-status" class="panel-status" role="status" aria-live="polite">State: MENU</p>
         </div>
         <div class="panel-actions environment-actions">
@@ -156,9 +168,13 @@
           <p class="section-kicker">A note for the reader</p>
           <h2 id="how-to-heading">How to Play</h2>
         </div>
-        <p class="panel-copy">
-          The game instructions will be written here when gameplay is added in a later phase.
-        </p>
+        <ul class="control-guide">
+          <li><kbd>A</kbd> / <kbd>Left Arrow</kbd>, <kbd>D</kbd> / <kbd>Right Arrow</kbd>: move horizontally.</li>
+          <li><kbd>W</kbd> / <kbd>Up Arrow</kbd>, <kbd>S</kbd> / <kbd>Down Arrow</kbd>: adjust vertically.</li>
+          <li><kbd>Space</kbd>: activate or deactivate the selected collimator.</li>
+          <li><kbd>P</kbd>: pause or resume. <kbd>R</kbd>: restart the current level.</li>
+          <li>Mouse: click a lane to select it, the device to activate it, or the page to reposition it.</li>
+        </ul>
         <div class="panel-actions">
           <button class="secondary-button" type="button" data-panel-target="menu-panel">Back to Main Menu</button>
         </div>
@@ -202,7 +218,7 @@
         </div>
       </section>
 
-      <footer>Phase 7 target aperture system · Scoring not implemented</footer>
+      <footer>Phase 8 keyboard and mouse controls · Scoring not implemented</footer>
     </main>
   </body>
 </html>

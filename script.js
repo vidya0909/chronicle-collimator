@@ -8,7 +8,7 @@ const GAME_STATES = Object.freeze({
 
 const panels = Array.from(document.querySelectorAll(".screen-panel"));
 const panelNavigationButtons = document.querySelectorAll("[data-panel-target]");
-const levelCards = document.querySelectorAll("[data-level]");
+const levelCards = document.querySelectorAll(".level-card[data-level]");
 const levelStatus = document.querySelector("#level-status");
 const openEnvironmentButton = document.querySelector("#open-environment-button");
 const manuscriptEnvironment = document.querySelector("#manuscript-environment");
@@ -19,19 +19,26 @@ const soundToggle = document.querySelector("#sound-toggle");
 const canvas = document.querySelector("#game-canvas");
 const phaseOneCanvas = document.querySelector("#phase-one-canvas");
 const pauseButton = document.querySelector("#pause-button");
+const restartButton = document.querySelector("#restart-button");
 const gameStateStatus = document.querySelector("#game-state-status");
+const laneSelector = document.querySelector("#lane-selector");
+const laneSelectButtons = document.querySelectorAll("[data-select-lane]");
 const mechanismPosition = document.querySelector("#mechanism-position");
 const activationStatus = document.querySelector("#activation-status");
 const activationLamp = document.querySelector("#activation-lamp");
 const activationToggle = document.querySelector("#activation-toggle");
 const targetStatus = document.querySelector("#target-status");
+const controlFeedback = document.querySelector("#control-feedback");
 const directionButtons = document.querySelectorAll("[data-direction]");
 const startButton = document.querySelector("#start-button");
 const phaseOneStatus = document.querySelector("#game-status");
 const context = canvas.getContext("2d");
 const phaseOneContext = phaseOneCanvas.getContext("2d");
 
-const collimator = { x: 0.5, y: 0.5, active: false };
+const collimatorsByLevel = {
+  1: [createCollimator()],
+  2: [createCollimator(), createCollimator()]
+};
 const movementKeys = new Set();
 const movementKeyCodes = new Set([
   "ArrowUp",
@@ -67,6 +74,7 @@ const targetConfigs = {
 
 let gameState = GAME_STATES.MENU;
 let currentLevel = Number(manuscriptEnvironment.dataset.level);
+let selectedLaneIndex = 0;
 let targets = createTargets(currentLevel);
 let rays = createRays(1);
 let frameRequestId = null;
@@ -75,6 +83,50 @@ let animationTime = 0;
 let pixelRatio = 1;
 let canvasWidth = 0;
 let canvasHeight = 0;
+
+function createCollimator() {
+  return { x: 0.5, y: 0.5, active: false };
+}
+
+function getLaneCount() {
+  return currentLevel === 2 ? 2 : 1;
+}
+
+function getCollimator(laneIndex = selectedLaneIndex) {
+  const collimator = collimatorsByLevel[currentLevel][laneIndex];
+  if (!collimator) {
+    throw new RangeError(`Unknown lane index: ${laneIndex}`);
+  }
+  return collimator;
+}
+
+function updateControlFeedback(message) {
+  controlFeedback.textContent = message;
+}
+
+function selectLane(laneIndex, announce = true) {
+  if (!Number.isInteger(laneIndex) || laneIndex < 0 || laneIndex >= getLaneCount()) {
+    throw new RangeError(`Unknown lane index: ${laneIndex}`);
+  }
+
+  selectedLaneIndex = laneIndex;
+  canvas.dataset.selectedLane = String(laneIndex);
+  laneSelector.hidden = currentLevel !== 2;
+  laneSelectButtons.forEach((button) => {
+    const isSelected = Number(button.dataset.selectLane) === laneIndex;
+    button.setAttribute("aria-pressed", String(isSelected));
+  });
+  updateMechanismReadouts();
+  draw();
+
+  if (announce) {
+    updateControlFeedback(
+      currentLevel === 2
+        ? `Selected ${laneIndex === 0 ? "left" : "right"} lane.`
+        : "Selected Level 1 lane."
+    );
+  }
+}
 
 function setGameState(nextState) {
   if (!Object.values(GAME_STATES).includes(nextState)) {
@@ -87,10 +139,15 @@ function setGameState(nextState) {
   pauseButton.textContent = gameState === GAME_STATES.PAUSED ? "Resume" : "Pause";
   pauseButton.disabled =
     gameState !== GAME_STATES.PLAYING && gameState !== GAME_STATES.PAUSED;
+  restartButton.disabled =
+    gameState !== GAME_STATES.PLAYING && gameState !== GAME_STATES.PAUSED;
   directionButtons.forEach((button) => {
     button.disabled = gameState !== GAME_STATES.PLAYING;
   });
   activationToggle.disabled = gameState !== GAME_STATES.PLAYING;
+  laneSelectButtons.forEach((button) => {
+    button.disabled = gameState !== GAME_STATES.PLAYING && gameState !== GAME_STATES.PAUSED;
+  });
 
   if (gameState !== GAME_STATES.PLAYING) {
     movementKeys.clear();
@@ -109,6 +166,7 @@ function showPanel(panelId) {
 
   if (panelId === "environment-panel") {
     currentLevel = Number(manuscriptEnvironment.dataset.level);
+    selectLane(Math.min(selectedLaneIndex, getLaneCount() - 1), false);
     setGameState(GAME_STATES.PLAYING);
     resizeCanvas();
     startGameLoop();
@@ -212,9 +270,8 @@ function drawLaneDivider() {
   context.restore();
 }
 
-function updateCollimatorPosition(horizontalDelta, verticalDelta) {
-  const laneCount = currentLevel === 2 ? 2 : 1;
-  const laneWidth = canvasWidth ? canvasWidth / laneCount : 640 / laneCount;
+function getCollimatorPositionBounds() {
+  const laneWidth = canvasWidth ? canvasWidth / getLaneCount() : 640 / getLaneCount();
   const deviceWidth = Math.max(28, Math.min(42, laneWidth * 0.14));
   const minimumX = Math.min(
     0.48,
@@ -223,14 +280,25 @@ function updateCollimatorPosition(horizontalDelta, verticalDelta) {
   const firstTarget = targetConfigs[currentLevel][0];
   const targetLimit = firstTarget.x - firstTarget.halfWidth - deviceWidth / (2 * laneWidth);
   const maximumX = Math.max(minimumX, Math.min(1 - minimumX, collimatorMaximum, targetLimit));
-  const nextX = Math.max(
-    minimumX,
-    Math.min(maximumX, collimator.x + horizontalDelta)
+
+  return { minimumX, maximumX };
+}
+
+function updateCollimatorPosition(horizontalDelta, verticalDelta, shouldRedraw = true) {
+  const collimator = getCollimator();
+  return setCollimatorPosition(
+    collimator.x + horizontalDelta,
+    collimator.y + verticalDelta,
+    selectedLaneIndex,
+    shouldRedraw
   );
-  const nextY = Math.max(
-    collimatorMinimum,
-    Math.min(collimatorMaximum, collimator.y + verticalDelta)
-  );
+}
+
+function setCollimatorPosition(x, y, laneIndex = selectedLaneIndex, shouldRedraw = true) {
+  const collimator = getCollimator(laneIndex);
+  const { minimumX, maximumX } = getCollimatorPositionBounds();
+  const nextX = Math.max(minimumX, Math.min(maximumX, x));
+  const nextY = Math.max(collimatorMinimum, Math.min(collimatorMaximum, y));
 
   if (nextX === collimator.x && nextY === collimator.y) {
     return false;
@@ -238,7 +306,13 @@ function updateCollimatorPosition(horizontalDelta, verticalDelta) {
 
   collimator.x = nextX;
   collimator.y = nextY;
-  updateMechanismReadouts();
+  if (laneIndex === selectedLaneIndex) {
+    updateMechanismReadouts();
+  }
+  if (shouldRedraw) {
+    updateTargets(0);
+    draw();
+  }
   return true;
 }
 
@@ -253,7 +327,8 @@ function updateCollimator(deltaSeconds) {
   if (horizontalDirection || verticalDirection) {
     updateCollimatorPosition(
       horizontalDirection * collimatorSpeed * deltaSeconds,
-      verticalDirection * collimatorSpeed * deltaSeconds
+      verticalDirection * collimatorSpeed * deltaSeconds,
+      false
     );
   }
 }
@@ -306,6 +381,7 @@ function getTargetGeometry(target) {
 }
 
 function canRayReachTarget(target, geometry) {
+  const collimator = getCollimator(target.laneIndex);
   const deviceWidth = Math.max(28, Math.min(42, geometry.laneWidth * 0.14));
   const deviceRight = geometry.laneLeft + collimator.x * geometry.laneWidth + deviceWidth / 2;
   const targetLeft = geometry.centerX - geometry.halfWidth;
@@ -327,7 +403,7 @@ function updateTargetStatus() {
     message = `${reachedCount} target aperture aligned.`;
   } else if (approachingCount > 0) {
     message = "A ray is approaching an aperture. Fine-tune the alignment.";
-  } else if (collimator.active) {
+  } else if (targets.some((target) => getCollimator(target.laneIndex).active)) {
     message = "Move the active ray toward a target aperture.";
   }
 
@@ -338,6 +414,7 @@ function updateTargetStatus() {
 
 function updateTargets(deltaSeconds) {
   targets.forEach((target) => {
+    const collimator = getCollimator(target.laneIndex);
     const geometry = getTargetGeometry(target);
     const canReach = canRayReachTarget(target, geometry);
     const beamY = geometry.laneTop + collimator.y * geometry.laneHeight;
@@ -361,7 +438,11 @@ function updateTargets(deltaSeconds) {
 }
 
 function updateMechanismReadouts() {
-  const positionText = `Position: X ${Math.round(collimator.x * 100)}%, Y ${Math.round(collimator.y * 100)}%`;
+  const collimator = getCollimator();
+  const laneName = currentLevel === 2
+    ? `${selectedLaneIndex === 0 ? "Left" : "Right"} lane - `
+    : "";
+  const positionText = `${laneName}Position: X ${Math.round(collimator.x * 100)}%, Y ${Math.round(collimator.y * 100)}%`;
   const activeText = collimator.active ? "Active" : "Inactive";
   const activeValue = String(collimator.active);
 
@@ -383,14 +464,91 @@ function updateMechanismReadouts() {
   }
 }
 
-function setCollimatorActive(isActive) {
+function setCollimatorActive(isActive, laneIndex = selectedLaneIndex) {
+  const collimator = getCollimator(laneIndex);
   collimator.active = isActive;
+  updateControlFeedback(
+    `${currentLevel === 2 ? `${laneIndex === 0 ? "Left" : "Right"} lane: ` : ""}` +
+    `collimator ${isActive ? "activated" : "deactivated"}.`
+  );
   updateMechanismReadouts();
   updateTargets(0);
   draw();
 }
 
+function restartCurrentLevel() {
+  if (
+    (gameState !== GAME_STATES.PLAYING && gameState !== GAME_STATES.PAUSED) ||
+    document.querySelector("#environment-panel").hidden
+  ) {
+    return;
+  }
+
+  collimatorsByLevel[currentLevel] = Array.from(
+    { length: getLaneCount() },
+    createCollimator
+  );
+  targets = createTargets(currentLevel);
+  rays = createRays(getLaneCount());
+  animationTime = 0;
+  movementKeys.clear();
+  setGameState(GAME_STATES.PLAYING);
+  selectLane(0, false);
+  updateTargets(0);
+  startGameLoop();
+  draw();
+  updateControlFeedback(`Level ${currentLevel} restarted.`);
+}
+
+function handleCanvasClick(event) {
+  if (gameState !== GAME_STATES.PLAYING) {
+    return;
+  }
+
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) {
+    return;
+  }
+  const x = ((event.clientX - rect.left) / rect.width) * canvasWidth;
+  const y = ((event.clientY - rect.top) / rect.height) * canvasHeight;
+  const laneCount = getLaneCount();
+  const laneWidth = canvasWidth / laneCount;
+  const laneTop = 38;
+  const laneHeight = canvasHeight - laneTop - 16;
+  if (x < 0 || x > canvasWidth || y < laneTop || y > laneTop + laneHeight) {
+    return;
+  }
+
+  const laneIndex = Math.min(laneCount - 1, Math.floor(x / laneWidth));
+  selectLane(laneIndex, false);
+  const collimator = getCollimator(laneIndex);
+  const centerX = laneIndex * laneWidth + collimator.x * laneWidth;
+  const centerY = laneTop + collimator.y * laneHeight;
+  const deviceWidth = Math.max(28, Math.min(42, laneWidth * 0.14));
+  const deviceHeight = Math.min(90, laneHeight * 0.32);
+
+  if (
+    Math.abs(x - centerX) <= deviceWidth / 2 + 8 &&
+    Math.abs(y - centerY) <= deviceHeight / 2 + 8
+  ) {
+    setCollimatorActive(!collimator.active, laneIndex);
+    return;
+  }
+
+  const didMove = setCollimatorPosition(
+    (x - laneIndex * laneWidth) / laneWidth,
+    (y - laneTop) / laneHeight,
+    laneIndex
+  );
+  updateControlFeedback(
+    didMove
+      ? `Repositioned ${currentLevel === 2 ? `${laneIndex === 0 ? "left" : "right"} lane ` : ""}collimator.`
+      : "The collimator is already at that position limit."
+  );
+}
+
 function drawRays(laneIndex, laneLeft, laneRight, centerY, frontX, backX, raySpread, rayStart, target) {
+  const collimator = getCollimator(laneIndex);
   const incomingLength = Math.max(0, frontX - rayStart);
   const focusingLength = backX - frontX;
   const targetX = laneLeft + target.x * (laneRight - laneLeft);
@@ -557,6 +715,7 @@ function drawTarget(target) {
 }
 
 function drawCollimatorAndRays(laneLeft, laneRight, laneTop, laneBottom, laneIndex) {
+  const collimator = getCollimator(laneIndex);
   const laneWidth = laneRight - laneLeft;
   const laneHeight = laneBottom - laneTop;
   const centerX = laneLeft + collimator.x * laneWidth;
@@ -618,6 +777,26 @@ function drawCollimatorAndRays(laneLeft, laneRight, laneTop, laneBottom, laneInd
     context.fill();
   });
 
+  context.restore();
+}
+
+function drawSelectedLaneOutline() {
+  if (currentLevel !== 2) {
+    return;
+  }
+
+  const laneWidth = canvasWidth / 2;
+  context.save();
+  context.strokeStyle = "rgba(151, 105, 38, 0.9)";
+  context.lineWidth = 2;
+  context.shadowColor = "rgba(220, 174, 76, 0.65)";
+  context.shadowBlur = 7;
+  context.strokeRect(
+    selectedLaneIndex * laneWidth + 5,
+    34,
+    laneWidth - 10,
+    canvasHeight - 48
+  );
   context.restore();
 }
 
@@ -689,6 +868,7 @@ function draw() {
 
   if (currentLevel === 2) {
     drawLaneDivider();
+    drawSelectedLaneOutline();
     drawCollimatorAndRays(0, canvasWidth / 2, 38, canvasHeight - 16, 0);
     drawCollimatorAndRays(canvasWidth / 2, canvasWidth, 38, canvasHeight - 16, 1);
   } else {
@@ -777,8 +957,10 @@ levelCards.forEach((card) => {
     folioKicker.textContent = isLevelTwo ? "Folio II" : "Folio I";
     folioTitle.textContent = card.querySelector(".level-caption").textContent;
     currentLevel = Number(level);
+    selectedLaneIndex = 0;
     targets = createTargets(currentLevel);
-    rays = createRays(isLevelTwo ? 2 : 1);
+    rays = createRays(getLaneCount());
+    selectLane(0, false);
     updateTargetStatus();
     openEnvironmentButton.textContent = `Preview Level ${level} Environment`;
     openEnvironmentButton.disabled = false;
@@ -796,9 +978,21 @@ soundToggle.addEventListener("click", () => {
 pauseButton.addEventListener("click", () => {
   if (gameState === GAME_STATES.PLAYING) {
     setGameState(GAME_STATES.PAUSED);
+    updateControlFeedback("Game paused.");
   } else if (gameState === GAME_STATES.PAUSED) {
     setGameState(GAME_STATES.PLAYING);
+    updateControlFeedback("Game resumed.");
   }
+});
+
+restartButton.addEventListener("click", restartCurrentLevel);
+
+laneSelectButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    if (gameState === GAME_STATES.PLAYING || gameState === GAME_STATES.PAUSED) {
+      selectLane(Number(button.dataset.selectLane));
+    }
+  });
 });
 
 directionButtons.forEach((button) => {
@@ -808,31 +1002,78 @@ directionButtons.forEach((button) => {
     }
 
     const [horizontal, vertical] = directionVectors[button.dataset.direction];
-    if (updateCollimatorPosition(horizontal * collimatorStep, vertical * collimatorStep)) {
-      draw();
-    }
+    const didMove = updateCollimatorPosition(horizontal * collimatorStep, vertical * collimatorStep);
+    updateControlFeedback(
+      didMove
+        ? `Moved ${currentLevel === 2 ? `${selectedLaneIndex === 0 ? "left" : "right"} lane ` : ""}collimator ${button.dataset.direction}.`
+        : "The collimator is at that position limit."
+    );
   });
 });
 
 activationToggle.addEventListener("click", () => {
   if (gameState === GAME_STATES.PLAYING) {
-    setCollimatorActive(!collimator.active);
+    setCollimatorActive(!getCollimator().active);
   }
 });
 
 document.addEventListener("keydown", (event) => {
-  if (gameState !== GAME_STATES.PLAYING || document.querySelector("#environment-panel").hidden) {
+  if (
+    document.querySelector("#environment-panel").hidden ||
+    event.target instanceof Element &&
+      event.target.closest("input, textarea, select, [contenteditable]")
+  ) {
+    return;
+  }
+
+  if (event.code === "KeyP" && !event.repeat) {
+    event.preventDefault();
+    if (gameState === GAME_STATES.PLAYING) {
+      setGameState(GAME_STATES.PAUSED);
+      updateControlFeedback("Game paused.");
+    } else if (gameState === GAME_STATES.PAUSED) {
+      setGameState(GAME_STATES.PLAYING);
+      updateControlFeedback("Game resumed.");
+    }
+    return;
+  }
+
+  if (event.code === "KeyR" && !event.repeat) {
+    event.preventDefault();
+    restartCurrentLevel();
+    return;
+  }
+
+  if (gameState !== GAME_STATES.PLAYING) {
     return;
   }
 
   if (event.code === "Space") {
+    if (event.target instanceof Element && event.target.closest("button, a")) {
+      return;
+    }
     event.preventDefault();
     if (!event.repeat) {
-      setCollimatorActive(!collimator.active);
+      setCollimatorActive(!getCollimator().active);
     }
   } else if (movementKeyCodes.has(event.code)) {
     event.preventDefault();
-    movementKeys.add(event.code);
+    if (!movementKeys.has(event.code)) {
+      movementKeys.add(event.code);
+      const direction = {
+        ArrowUp: "up",
+        KeyW: "up",
+        ArrowDown: "down",
+        KeyS: "down",
+        ArrowLeft: "left",
+        KeyA: "left",
+        ArrowRight: "right",
+        KeyD: "right"
+      }[event.code];
+      updateControlFeedback(
+        `Moving ${currentLevel === 2 ? `${selectedLaneIndex === 0 ? "left" : "right"} lane ` : ""}collimator ${direction}.`
+      );
+    }
   }
 });
 
@@ -843,6 +1084,8 @@ document.addEventListener("keyup", (event) => {
 window.addEventListener("blur", () => {
   movementKeys.clear();
 });
+
+canvas.addEventListener("click", handleCanvasClick);
 
 startButton.addEventListener("click", () => {
   phaseOneStatus.textContent = "Canvas and Start Game button are working.";

@@ -1,6 +1,6 @@
 # Parchment-Seal Collimator
 
-Phase 7 adds reusable target apertures to the Canvas environment. Level 1 has one target; Level 2 has one in each lane. Targets have normalized coordinates and collision boundaries, highlight when the active ray approaches, and show a success effect when aligned. Full scoring and gameplay are not implemented.
+Phase 8 adds keyboard and mouse controls for the existing Canvas mechanisms. Level 2 has independently adjustable left- and right-lane collimators. Full scoring and gameplay progression are not implemented.
 
 ## Run with VS Code Live Server
 
@@ -8,11 +8,13 @@ Phase 7 adds reusable target apertures to the Canvas environment. Level 1 has on
 2. Install the **Live Server** extension if it is not already installed.
 3. In the Explorer, right-click `index.html` and choose **Open with Live Server** (or select **Go Live** in the status bar).
 4. Open level selection, choose Level 1 or Level 2, then select **Preview Level Environment**.
-5. Use the arrow keys or W, A, S, and D to move the collimator. Press Space or select **Activate Collimator** to toggle its beam. Move vertically toward the target aperture to trigger its alignment effect.
+5. Use **A / Left Arrow**, **D / Right Arrow**, **W / Up Arrow**, and **S / Down Arrow** to move the selected collimator. Press **Space** or select **Activate Collimator** to toggle its beam.
+6. In Level 2, select a lane with its lane button or click that side of the canvas. Click the mechanism to activate it, or click elsewhere on the page to reposition it.
+7. Press **P** to pause or resume and **R** to restart the current level. The **How to Play** menu contains the complete control guide.
 
 ## Project files
 
 - `index.html` — menu, navigation panels, level cards, manuscript environment canvas, settings, and Phase 1 preview
 - `style.css` — responsive parchment, manuscript decorations, and responsive canvas layout
-- `script.js` — game states, guarded animation loop, reusable ray and target creation/update/drawing, collision checks, collimator controls, canvas rendering/resizing, navigation, and Phase 1 canvas check
+- `script.js` — game states, guarded animation loop, reusable ray and target creation/update/drawing, independent lane mechanisms, keyboard/mouse controls, canvas rendering/resizing, navigation, and Phase 1 canvas check
 - `assets/` — reserved for project assets in a later phase

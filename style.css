@@ -505,6 +505,26 @@ canvas {
   background: rgba(235, 219, 180, 0.4);
 }
 
+.lane-selector {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.lane-select-button {
+  min-height: 38px;
+  padding: 7px 14px;
+  background: linear-gradient(#92703b, #72552d);
+  font-size: 0.88rem;
+}
+
+.lane-select-button[aria-pressed="true"] {
+  border-color: #9c722f;
+  background: linear-gradient(#b28a3e, #8b642c);
+  box-shadow: 0 0 10px rgba(206, 157, 48, 0.36);
+}
+
 .mechanism-readouts {
   display: flex;
   flex-wrap: wrap;
@@ -535,6 +555,16 @@ canvas {
   color: #765d3b;
   font-size: 0.88rem;
   font-style: italic;
+  text-align: center;
+}
+
+.control-feedback {
+  flex-basis: 100%;
+  padding: 6px 10px;
+  border: 1px solid rgba(151, 111, 49, 0.35);
+  background: rgba(255, 247, 219, 0.42);
+  color: #654923;
+  font-size: 0.88rem;
   text-align: center;
 }
 
@@ -611,6 +641,28 @@ canvas {
   color: #786143;
   font-size: 0.82rem;
   font-style: italic;
+}
+
+.control-guide {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 18px 22px 18px 40px;
+  border: 1px solid rgba(121, 85, 47, 0.35);
+  background: rgba(235, 219, 180, 0.38);
+  color: #5e472d;
+  line-height: 1.6;
+}
+
+.control-guide kbd {
+  padding: 2px 6px;
+  border: 1px solid #aa8b5d;
+  border-radius: 3px;
+  background: #f5ebd2;
+  color: #563d20;
+  font: inherit;
+  font-size: 0.88em;
+  white-space: nowrap;
 }
 
 .visually-hidden {
