@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#e9d8b0">
+    <title>Parchment-Seal Collimator</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <main class="page">
+      <header class="page-header">
+        <p class="eyebrow">An illuminated manuscript adventure</p>
+        <h1>Parchment-Seal Collimator</h1>
+        <p class="header-caption">A chronicle awaits its first chapter</p>
+      </header>
+
+      <section id="menu-panel" class="game-panel screen-panel" aria-labelledby="menu-heading">
+        <div class="panel-heading">
+          <p class="section-kicker">Main menu</p>
+          <h2 id="menu-heading">Choose your path</h2>
+        </div>
+        <nav class="menu-grid" aria-label="Main menu">
+          <button class="menu-button primary-button" type="button" data-panel-target="levels-panel">
+            Play Game
+          </button>
+          <button class="menu-button" type="button" data-panel-target="levels-panel">
+            Level Selection
+          </button>
+          <button class="menu-button" type="button" data-panel-target="how-to-panel">
+            How to Play
+          </button>
+          <button class="menu-button" type="button" data-panel-target="settings-panel">
+            Settings
+          </button>
+        </nav>
+        <div class="menu-return">
+          <button class="text-button" type="button" data-panel-target="phase-one-panel">
+            Return to Phase 1 canvas preview
+          </button>
+        </div>
+      </section>
+
+      <section id="levels-panel" class="game-panel screen-panel" aria-labelledby="levels-heading" hidden>
+        <div class="panel-heading">
+          <p class="section-kicker">Chapter select</p>
+          <h2 id="levels-heading">Choose a level</h2>
+          <p class="panel-copy">Select a chapter to mark it for a future phase.</p>
+        </div>
+        <div class="level-grid" aria-label="Level selection">
+          <button class="level-card" type="button" data-level="1" aria-pressed="false">
+            <span class="level-seal" aria-hidden="true">I</span>
+            <span class="level-name">Level 1</span>
+            <span class="level-caption">The First Leaf</span>
+          </button>
+          <button class="level-card" type="button" data-level="2" aria-pressed="false">
+            <span class="level-seal" aria-hidden="true">II</span>
+            <span class="level-name">Level 2</span>
+            <span class="level-caption">The Sealed Archive</span>
+          </button>
+        </div>
+        <p id="level-status" class="panel-status" role="status" aria-live="polite">
+          Level selection is a preview; gameplay is not implemented yet.
+        </p>
+        <div class="panel-actions">
+          <button class="secondary-button" type="button" data-panel-target="menu-panel">Back to Main Menu</button>
+        </div>
+      </section>
+
+      <section id="how-to-panel" class="game-panel screen-panel" aria-labelledby="how-to-heading" hidden>
+        <div class="panel-heading">
+          <p class="section-kicker">A note for the reader</p>
+          <h2 id="how-to-heading">How to Play</h2>
+        </div>
+        <p class="panel-copy">
+          The game instructions will be written here when gameplay is added in a later phase.
+        </p>
+        <div class="panel-actions">
+          <button class="secondary-button" type="button" data-panel-target="menu-panel">Back to Main Menu</button>
+        </div>
+      </section>
+
+      <section id="settings-panel" class="game-panel screen-panel" aria-labelledby="settings-heading" hidden>
+        <div class="panel-heading">
+          <p class="section-kicker">Page and sound</p>
+          <h2 id="settings-heading">Settings</h2>
+        </div>
+        <div class="setting-row">
+          <div>
+            <h3>Sound</h3>
+            <p class="panel-copy">Audio will be added in a later phase.</p>
+          </div>
+          <button id="sound-toggle" class="secondary-button" type="button" aria-pressed="true">
+            Sound: On
+          </button>
+        </div>
+        <div class="panel-actions">
+          <button class="secondary-button" type="button" data-panel-target="menu-panel">Back to Main Menu</button>
+        </div>
+      </section>
+
+      <section id="phase-one-panel" class="game-panel screen-panel" aria-labelledby="preview-heading" hidden>
+        <div class="panel-heading">
+          <p class="section-kicker">Phase 1</p>
+          <h2 id="preview-heading">Canvas preview</h2>
+        </div>
+        <div class="canvas-frame">
+          <canvas id="game-canvas" aria-label="Parchment-Seal Collimator game canvas">
+            Your browser does not support the HTML5 canvas.
+          </canvas>
+        </div>
+        <div class="game-controls">
+          <button id="start-button" class="secondary-button" type="button">Start Game</button>
+          <p id="game-status" class="panel-status" role="status" aria-live="polite">Ready when you are.</p>
+        </div>
+        <div class="panel-actions">
+          <button class="secondary-button" type="button" data-panel-target="menu-panel">Back to Main Menu</button>
+        </div>
+      </section>
+
+      <footer>Phase 2 menu · Gameplay not yet implemented</footer>
+    </main>
+  </body>
+</html>
