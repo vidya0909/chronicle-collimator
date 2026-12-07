@@ -77,7 +77,7 @@
         <div class="panel-heading">
           <p class="section-kicker">Illuminated folio</p>
           <h2 id="environment-heading">Level Environment</h2>
-          <p class="panel-copy">Position and activate the collimator. Target collision and full gameplay are not implemented.</p>
+          <p class="panel-copy">Position and activate the collimator to align with apertures. Full gameplay and scoring are not implemented.</p>
         </div>
         <div id="manuscript-environment" class="manuscript-page" data-level="1">
           <div class="folio-header">
@@ -115,7 +115,7 @@
           <p class="folio-colophon">SIGILLUM · CUSTODIA · MEMORIA</p>
         </div>
         <p id="canvas-description" class="visually-hidden">
-          The canvas shows a parchment environment with parallel golden rays and an adjustable collimator. Traveling highlights move toward the device; when activated, the rays narrow and continue in the direction set by its position. Use the arrow keys or W, A, S, and D to move it, and Space to activate it.
+          The canvas shows parallel golden rays, an adjustable collimator, and visible target apertures. Traveling rays narrow through the device and register alignment at an aperture. Use the arrow keys or W, A, S, and D to move the collimator, and Space to activate it.
         </p>
         <div class="mechanism-panel">
           <div class="mechanism-readouts">
@@ -123,6 +123,9 @@
             <p class="activation-readout">
               <span id="activation-lamp" class="activation-lamp" aria-hidden="true"></span>
               <span id="activation-status">Inactive</span>
+            </p>
+            <p id="target-status" class="target-readout" role="status" aria-live="polite">
+              Activate the collimator and guide the ray into a target aperture.
             </p>
           </div>
           <div class="collimator-controls">
@@ -199,7 +202,7 @@
         </div>
       </section>
 
-      <footer>Phase 6 parallel light-ray system · Target collision not implemented</footer>
+      <footer>Phase 7 target aperture system · Scoring not implemented</footer>
     </main>
   </body>
 </html>

@@ -530,6 +530,14 @@ canvas {
   font-weight: bold;
 }
 
+.target-readout {
+  flex-basis: 100%;
+  color: #765d3b;
+  font-size: 0.88rem;
+  font-style: italic;
+  text-align: center;
+}
+
 .activation-lamp {
   width: 12px;
   height: 12px;

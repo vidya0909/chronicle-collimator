@@ -24,6 +24,7 @@ const mechanismPosition = document.querySelector("#mechanism-position");
 const activationStatus = document.querySelector("#activation-status");
 const activationLamp = document.querySelector("#activation-lamp");
 const activationToggle = document.querySelector("#activation-toggle");
+const targetStatus = document.querySelector("#target-status");
 const directionButtons = document.querySelectorAll("[data-direction]");
 const startButton = document.querySelector("#start-button");
 const phaseOneStatus = document.querySelector("#game-status");
@@ -54,9 +55,19 @@ const collimatorMinimum = 0.18;
 const collimatorMaximum = 0.82;
 const raysPerLane = 3;
 const raySpeed = 0.46;
+const targetConfigs = {
+  1: [
+    { laneIndex: 0, label: "I", x: 0.88, y: 0.65, halfWidth: 0.04, halfHeight: 0.055, approachRange: 0.18 }
+  ],
+  2: [
+    { laneIndex: 0, label: "A", x: 0.88, y: 0.65, halfWidth: 0.04, halfHeight: 0.055, approachRange: 0.18 },
+    { laneIndex: 1, label: "B", x: 0.88, y: 0.65, halfWidth: 0.04, halfHeight: 0.055, approachRange: 0.18 }
+  ]
+};
 
 let gameState = GAME_STATES.MENU;
 let currentLevel = Number(manuscriptEnvironment.dataset.level);
+let targets = createTargets(currentLevel);
 let rays = createRays(1);
 let frameRequestId = null;
 let previousFrameTime = null;
@@ -209,7 +220,9 @@ function updateCollimatorPosition(horizontalDelta, verticalDelta) {
     0.48,
     Math.max(collimatorMinimum, (deviceWidth / 2 + 20) / laneWidth)
   );
-  const maximumX = 1 - minimumX;
+  const firstTarget = targetConfigs[currentLevel][0];
+  const targetLimit = firstTarget.x - firstTarget.halfWidth - deviceWidth / (2 * laneWidth);
+  const maximumX = Math.max(minimumX, Math.min(1 - minimumX, collimatorMaximum, targetLimit));
   const nextX = Math.max(
     minimumX,
     Math.min(maximumX, collimator.x + horizontalDelta)
@@ -263,6 +276,90 @@ function updateRays(deltaSeconds) {
   });
 }
 
+function createTargets(level) {
+  return targetConfigs[level].map((config) => ({
+    ...config,
+    approaching: false,
+    reached: false,
+    effectRemaining: 0
+  }));
+}
+
+function getTargetGeometry(target) {
+  const laneCount = currentLevel === 2 ? 2 : 1;
+  const laneWidth = canvasWidth / laneCount;
+  const laneLeft = target.laneIndex * laneWidth;
+  const laneTop = 38;
+  const laneHeight = canvasHeight - laneTop - 16;
+
+  return {
+    laneLeft,
+    laneRight: laneLeft + laneWidth,
+    laneWidth,
+    laneTop,
+    laneHeight,
+    centerX: laneLeft + target.x * laneWidth,
+    centerY: laneTop + target.y * laneHeight,
+    halfWidth: target.halfWidth * laneWidth,
+    halfHeight: target.halfHeight * laneHeight
+  };
+}
+
+function canRayReachTarget(target, geometry) {
+  const deviceWidth = Math.max(28, Math.min(42, geometry.laneWidth * 0.14));
+  const deviceRight = geometry.laneLeft + collimator.x * geometry.laneWidth + deviceWidth / 2;
+  const targetLeft = geometry.centerX - geometry.halfWidth;
+  const rayEnd = geometry.laneRight - 10;
+
+  return deviceRight <= targetLeft && geometry.centerX <= rayEnd;
+}
+
+function updateTargetStatus() {
+  const reachedCount = targets.filter((target) => target.reached).length;
+  const approachingCount = targets.filter((target) => target.approaching).length;
+  let message = "Activate the collimator and guide the ray into a target aperture.";
+
+  if (reachedCount === targets.length) {
+    message = targets.length === 1
+      ? "Level 1 target aperture aligned!"
+      : "Both target apertures aligned!";
+  } else if (reachedCount > 0) {
+    message = `${reachedCount} target aperture aligned.`;
+  } else if (approachingCount > 0) {
+    message = "A ray is approaching an aperture. Fine-tune the alignment.";
+  } else if (collimator.active) {
+    message = "Move the active ray toward a target aperture.";
+  }
+
+  if (targetStatus.textContent !== message) {
+    targetStatus.textContent = message;
+  }
+}
+
+function updateTargets(deltaSeconds) {
+  targets.forEach((target) => {
+    const geometry = getTargetGeometry(target);
+    const canReach = canRayReachTarget(target, geometry);
+    const beamY = geometry.laneTop + collimator.y * geometry.laneHeight;
+    const verticalError = Math.abs(geometry.centerY - beamY);
+    const reached = collimator.active && canReach && verticalError <= geometry.halfHeight;
+    const approaching =
+      collimator.active &&
+      canReach &&
+      !reached &&
+      verticalError <= target.approachRange * geometry.laneHeight;
+
+    target.effectRemaining = Math.max(0, target.effectRemaining - deltaSeconds);
+    if (reached && !target.reached) {
+      target.effectRemaining = 1.15;
+    }
+    target.reached = reached;
+    target.approaching = approaching;
+  });
+
+  updateTargetStatus();
+}
+
 function updateMechanismReadouts() {
   const positionText = `Position: X ${Math.round(collimator.x * 100)}%, Y ${Math.round(collimator.y * 100)}%`;
   const activeText = collimator.active ? "Active" : "Inactive";
@@ -289,13 +386,15 @@ function updateMechanismReadouts() {
 function setCollimatorActive(isActive) {
   collimator.active = isActive;
   updateMechanismReadouts();
+  updateTargets(0);
   draw();
 }
 
-function drawRays(laneIndex, laneLeft, laneRight, centerY, frontX, backX, raySpread, rayStart) {
+function drawRays(laneIndex, laneLeft, laneRight, centerY, frontX, backX, raySpread, rayStart, target) {
   const incomingLength = Math.max(0, frontX - rayStart);
   const focusingLength = backX - frontX;
-  const outgoingLength = Math.max(0, laneRight - 10 - backX);
+  const targetX = laneLeft + target.x * (laneRight - laneLeft);
+  const outgoingLength = Math.max(0, targetX - backX);
   const totalLength = incomingLength + (collimator.active ? focusingLength + outgoingLength : 0);
 
   context.save();
@@ -328,7 +427,7 @@ function drawRays(laneIndex, laneLeft, laneRight, centerY, frontX, backX, raySpr
     context.shadowBlur = 10;
     context.beginPath();
     context.moveTo(backX, centerY);
-    context.lineTo(laneRight - 10, centerY);
+    context.lineTo(targetX, centerY);
     context.stroke();
   }
 
@@ -357,6 +456,106 @@ function drawRays(laneIndex, laneLeft, laneRight, centerY, frontX, backX, raySpr
   context.restore();
 }
 
+function drawTarget(target) {
+  const geometry = getTargetGeometry(target);
+  const radius = Math.max(6, Math.min(16, geometry.laneWidth * 0.055));
+  const isLit = target.approaching || target.reached;
+
+  context.save();
+  if (target.effectRemaining > 0) {
+    const effectProgress = 1 - target.effectRemaining / 1.15;
+    context.globalAlpha = target.effectRemaining / 1.15;
+    context.strokeStyle = "#f4ca64";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.arc(
+      geometry.centerX,
+      geometry.centerY,
+      radius + 5 + effectProgress * 13,
+      0,
+      Math.PI * 2
+    );
+    context.stroke();
+
+    for (let ray = 0; ray < 8; ray += 1) {
+      const angle = (ray / 8) * Math.PI * 2;
+      context.beginPath();
+      context.moveTo(
+        geometry.centerX + Math.cos(angle) * (radius + 4),
+        geometry.centerY + Math.sin(angle) * (radius + 4)
+      );
+      context.lineTo(
+        geometry.centerX + Math.cos(angle) * (radius + 11 + effectProgress * 8),
+        geometry.centerY + Math.sin(angle) * (radius + 11 + effectProgress * 8)
+      );
+      context.stroke();
+    }
+  }
+
+  context.globalAlpha = 1;
+  const plateWidth = radius * 2.8;
+  const plateHeight = radius * 3.4;
+  const plateLeft = geometry.centerX - plateWidth / 2;
+  const plateTop = geometry.centerY - plateHeight / 2;
+  const plate = context.createLinearGradient(plateLeft, plateTop, plateLeft + plateWidth, plateTop);
+  plate.addColorStop(0, "#8c632d");
+  plate.addColorStop(0.45, "#e1c174");
+  plate.addColorStop(1, "#765329");
+  context.fillStyle = plate;
+  context.strokeStyle = "#6d4c25";
+  context.lineWidth = 1;
+  context.fillRect(plateLeft, plateTop, plateWidth, plateHeight);
+  context.strokeRect(plateLeft, plateTop, plateWidth, plateHeight);
+
+  if (isLit) {
+    context.shadowColor = target.reached
+      ? "rgba(255, 214, 91, 0.95)"
+      : "rgba(229, 174, 62, 0.78)";
+    context.shadowBlur = target.reached ? 13 : 8;
+  }
+  drawGear(geometry.centerX, geometry.centerY, radius);
+  context.shadowBlur = 0;
+
+  context.setLineDash(target.reached ? [] : [3, 3]);
+  context.strokeStyle = target.reached
+    ? "#f8d76e"
+    : target.approaching
+      ? "#d9a640"
+      : "rgba(104, 75, 38, 0.62)";
+  context.lineWidth = target.reached ? 2 : 1;
+  context.beginPath();
+  context.ellipse(
+    geometry.centerX,
+    geometry.centerY,
+    geometry.halfWidth,
+    geometry.halfHeight,
+    0,
+    0,
+    Math.PI * 2
+  );
+  context.stroke();
+  context.setLineDash([]);
+
+  const apertureRadius = Math.max(4, Math.min(radius * 0.62, geometry.halfHeight * 0.55));
+  context.beginPath();
+  context.arc(geometry.centerX, geometry.centerY, apertureRadius, 0, Math.PI * 2);
+  context.fillStyle = target.reached ? "#f6d26a" : "#392717";
+  context.fill();
+  context.strokeStyle = target.reached ? "#fff0a5" : "#4f351b";
+  context.lineWidth = 1.5;
+  context.stroke();
+  context.beginPath();
+  context.arc(geometry.centerX, geometry.centerY, apertureRadius * 0.45, 0, Math.PI * 2);
+  context.fillStyle = target.reached ? "#fff7ce" : "#17100a";
+  context.fill();
+
+  context.fillStyle = "#62451f";
+  context.font = "bold 8px Georgia, serif";
+  context.textAlign = "center";
+  context.fillText(`TARGET ${target.label}`, geometry.centerX, plateTop - 5);
+  context.restore();
+}
+
 function drawCollimatorAndRays(laneLeft, laneRight, laneTop, laneBottom, laneIndex) {
   const laneWidth = laneRight - laneLeft;
   const laneHeight = laneBottom - laneTop;
@@ -368,8 +567,13 @@ function drawCollimatorAndRays(laneLeft, laneRight, laneTop, laneBottom, laneInd
   const backX = centerX + deviceWidth / 2;
   const raySpread = Math.min(23, laneHeight * 0.1);
   const rayStart = laneLeft + 12;
+  const target = targets.find((laneTarget) => laneTarget.laneIndex === laneIndex);
 
-  drawRays(laneIndex, laneLeft, laneRight, centerY, frontX, backX, raySpread, rayStart);
+  if (!target) {
+    throw new Error(`Missing target for lane ${laneIndex}.`);
+  }
+
+  drawRays(laneIndex, laneLeft, laneRight, centerY, frontX, backX, raySpread, rayStart, target);
   context.save();
   const deviceTop = centerY - deviceHeight / 2;
   const deviceLeft = centerX - deviceWidth / 2;
@@ -440,6 +644,7 @@ function update(deltaSeconds) {
     animationTime = (animationTime + deltaSeconds) % (Math.PI * 2);
     updateCollimator(deltaSeconds);
     updateRays(deltaSeconds);
+    updateTargets(deltaSeconds);
   }
 }
 
@@ -490,6 +695,9 @@ function draw() {
     drawCollimatorAndRays(0, canvasWidth, 38, canvasHeight - 16, 0);
   }
 
+  targets.forEach((target) => {
+    drawTarget(target);
+  });
   drawStateOverlay();
 }
 
@@ -569,7 +777,9 @@ levelCards.forEach((card) => {
     folioKicker.textContent = isLevelTwo ? "Folio II" : "Folio I";
     folioTitle.textContent = card.querySelector(".level-caption").textContent;
     currentLevel = Number(level);
+    targets = createTargets(currentLevel);
     rays = createRays(isLevelTwo ? 2 : 1);
+    updateTargetStatus();
     openEnvironmentButton.textContent = `Preview Level ${level} Environment`;
     openEnvironmentButton.disabled = false;
     levelStatus.textContent =
