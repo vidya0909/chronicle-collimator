@@ -2,6 +2,13 @@ const panels = Array.from(document.querySelectorAll(".screen-panel"));
 const panelNavigationButtons = document.querySelectorAll("[data-panel-target]");
 const levelCards = document.querySelectorAll("[data-level]");
 const levelStatus = document.querySelector("#level-status");
+const openEnvironmentButton = document.querySelector("#open-environment-button");
+const manuscriptEnvironment = document.querySelector("#manuscript-environment");
+const environmentHeading = document.querySelector("#environment-heading");
+const folioKicker = document.querySelector("#folio-kicker");
+const folioTitle = document.querySelector("#folio-title");
+const singleLane = document.querySelector("#single-lane");
+const levelTwoLanes = document.querySelector("#level-two-lanes");
 const soundToggle = document.querySelector("#sound-toggle");
 const canvas = document.querySelector("#game-canvas");
 const startButton = document.querySelector("#start-button");
@@ -66,8 +73,18 @@ levelCards.forEach((card) => {
     levelCards.forEach((levelCard) => {
       levelCard.setAttribute("aria-pressed", String(levelCard === card));
     });
+    const level = card.dataset.level;
+    const isLevelTwo = level === "2";
+    manuscriptEnvironment.dataset.level = level;
+    environmentHeading.textContent = `Level ${level} Environment`;
+    folioKicker.textContent = isLevelTwo ? "Folio II" : "Folio I";
+    folioTitle.textContent = card.querySelector(".level-caption").textContent;
+    singleLane.hidden = isLevelTwo;
+    levelTwoLanes.hidden = !isLevelTwo;
+    openEnvironmentButton.textContent = `Preview Level ${level} Environment`;
+    openEnvironmentButton.disabled = false;
     levelStatus.textContent =
-      `Level ${card.dataset.level} selected. Gameplay is not implemented yet.`;
+      `Level ${level} selected. Preview its environment when ready.`;
   });
 });
 

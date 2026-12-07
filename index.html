@@ -46,7 +46,7 @@
         <div class="panel-heading">
           <p class="section-kicker">Chapter select</p>
           <h2 id="levels-heading">Choose a level</h2>
-          <p class="panel-copy">Select a chapter to mark it for a future phase.</p>
+          <p class="panel-copy">Choose a chapter to preview its manuscript environment.</p>
         </div>
         <div class="level-grid" aria-label="Level selection">
           <button class="level-card" type="button" data-level="1" aria-pressed="false">
@@ -61,9 +61,61 @@
           </button>
         </div>
         <p id="level-status" class="panel-status" role="status" aria-live="polite">
-          Level selection is a preview; gameplay is not implemented yet.
+          Select a level to preview its environment.
         </p>
+        <div class="panel-actions level-actions">
+          <button id="open-environment-button" class="secondary-button" type="button" data-panel-target="environment-panel" disabled>
+            Preview Level Environment
+          </button>
+        </div>
         <div class="panel-actions">
+          <button class="secondary-button" type="button" data-panel-target="menu-panel">Back to Main Menu</button>
+        </div>
+      </section>
+
+      <section id="environment-panel" class="game-panel screen-panel" aria-labelledby="environment-heading" hidden>
+        <div class="panel-heading">
+          <p class="section-kicker">Illuminated folio</p>
+          <h2 id="environment-heading">Level Environment</h2>
+          <p class="panel-copy">The open page is prepared for future gameplay. No moving elements are active.</p>
+        </div>
+        <div id="manuscript-environment" class="manuscript-page" data-level="1">
+          <div class="folio-header">
+            <span class="gear-wheel gear-wheel-left" aria-hidden="true"></span>
+            <div class="folio-title-group">
+              <p id="folio-kicker" class="folio-kicker">Folio I</p>
+              <h3 id="folio-title">The First Leaf</h3>
+            </div>
+            <span class="gear-wheel gear-wheel-right" aria-hidden="true"></span>
+          </div>
+          <div class="folio-rule" aria-hidden="true"><span></span></div>
+          <div class="manuscript-body">
+            <aside class="marginalia marginalia-left" aria-label="Left page marginalia">
+              <span class="marginalia-note">LIBER<br>PRIMUS</span>
+              <span class="illumination-mark" aria-hidden="true">✦</span>
+              <span class="marginalia-note vertical-note">IN LUMINE</span>
+            </aside>
+            <div class="playfield">
+              <div id="single-lane" class="game-lane single-lane" aria-label="Level 1 open gameplay lane">
+                <span class="lane-label">Open Playfield</span>
+              </div>
+              <div id="level-two-lanes" class="lane-pair" aria-label="Level 2 separate gameplay lanes" hidden>
+                <div class="game-lane"><span class="lane-label">Left Lane</span></div>
+                <div class="game-lane"><span class="lane-label">Right Lane</span></div>
+              </div>
+              <p class="playfield-note">Gameplay area reserved</p>
+            </div>
+            <aside class="marginalia marginalia-right" aria-label="Right page marginalia">
+              <span class="illumination-mark" aria-hidden="true">❧</span>
+              <span class="gear-wheel small-gear" aria-hidden="true"></span>
+              <span class="marginalia-note">FOLIO<br>MMXXVI</span>
+            </aside>
+          </div>
+          <div class="folio-rule folio-rule-bottom" aria-hidden="true"><span></span></div>
+          <p class="folio-colophon">SIGILLUM · CUSTODIA · MEMORIA</p>
+        </div>
+        <div class="panel-actions environment-actions">
+          <button class="secondary-button" type="button" data-panel-target="levels-panel">Back to Level Selection</button>
           <button class="secondary-button" type="button" data-panel-target="menu-panel">Back to Main Menu</button>
         </div>
       </section>
@@ -119,7 +171,7 @@
         </div>
       </section>
 
-      <footer>Phase 2 menu · Gameplay not yet implemented</footer>
+      <footer>Phase 3 manuscript environment · Gameplay not yet implemented</footer>
     </main>
   </body>
 </html>

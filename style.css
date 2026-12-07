@@ -206,6 +206,17 @@ button:focus-visible {
   box-shadow: inset 0 0 0 4px rgba(255, 248, 224, 0.68), 0 0 0 2px rgba(160, 113, 48, 0.25);
 }
 
+button:disabled {
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+button:disabled:hover {
+  background: linear-gradient(#805a30, #674522);
+  box-shadow: none;
+}
+
 .level-seal {
   display: grid;
   width: 50px;
@@ -228,6 +239,225 @@ button:focus-visible {
   color: #765d3b;
   font-size: 0.93rem;
   font-style: italic;
+}
+
+.level-actions {
+  margin-top: 16px;
+}
+
+.manuscript-page {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 530px;
+  padding: clamp(16px, 3vw, 30px);
+  border: 8px double #98723a;
+  outline: 1px solid rgba(121, 85, 47, 0.55);
+  outline-offset: -5px;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(255, 250, 230, 0.9), transparent 72%),
+    repeating-linear-gradient(0deg, transparent, transparent 5px, rgba(111, 77, 37, 0.035) 6px),
+    #e8d6a9;
+  box-shadow: inset 0 0 0 4px rgba(255, 245, 214, 0.68), inset 0 0 38px rgba(137, 95, 42, 0.18);
+}
+
+.manuscript-page::before {
+  position: absolute;
+  z-index: -1;
+  inset: 9px;
+  border: 1px solid rgba(126, 87, 38, 0.48);
+  content: "";
+  pointer-events: none;
+}
+
+.folio-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 620px;
+  margin: 0 auto;
+}
+
+.folio-title-group {
+  flex: 1;
+}
+
+.folio-kicker {
+  margin: 0 0 4px;
+  color: #8a642c;
+  font-size: 0.75rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.folio-title-group h3 {
+  margin: 0;
+  color: #50371e;
+  font-size: clamp(1.15rem, 3vw, 1.65rem);
+  font-weight: normal;
+  font-style: italic;
+}
+
+.gear-wheel {
+  position: relative;
+  display: block;
+  width: 62px;
+  height: 62px;
+  flex: 0 0 auto;
+  border: 3px double #916d32;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #e8d6a9 0 18%, transparent 19%),
+    repeating-conic-gradient(from 8deg, #a67b36 0deg 8deg, #dfc481 8deg 14deg, #805a2a 14deg 17deg);
+  box-shadow: 0 0 0 3px rgba(246, 228, 182, 0.72), inset 0 0 0 2px rgba(88, 59, 27, 0.38);
+}
+
+.gear-wheel::after {
+  position: absolute;
+  inset: 36%;
+  border: 1px solid #79552f;
+  border-radius: 50%;
+  background: #e8d6a9;
+  content: "";
+}
+
+.small-gear {
+  width: 46px;
+  height: 46px;
+}
+
+.folio-rule {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 660px;
+  margin: 18px auto;
+  color: #98723a;
+}
+
+.folio-rule::before,
+.folio-rule::after {
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, transparent, #9b7538, transparent);
+  content: "";
+}
+
+.folio-rule span {
+  width: 9px;
+  height: 9px;
+  border: 1px solid #8e682f;
+  transform: rotate(45deg);
+}
+
+.manuscript-body {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) 58px;
+  align-items: stretch;
+  gap: clamp(8px, 1.8vw, 18px);
+  min-height: 355px;
+}
+
+.marginalia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-around;
+  color: #805c2c;
+}
+
+.marginalia-left {
+  border-right: 1px dotted rgba(128, 92, 44, 0.55);
+}
+
+.marginalia-right {
+  border-left: 1px dotted rgba(128, 92, 44, 0.55);
+}
+
+.marginalia-note {
+  font-family: "Segoe Print", "Bradley Hand", cursive;
+  font-size: 0.62rem;
+  font-style: italic;
+  line-height: 1.65;
+  letter-spacing: 0.08em;
+}
+
+.vertical-note {
+  writing-mode: vertical-rl;
+}
+
+.illumination-mark {
+  color: #9c3d25;
+  font-size: 1.55rem;
+  line-height: 1;
+  text-shadow: 0 1px 0 #f7e7bd;
+}
+
+.playfield {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 355px;
+  padding: 8px;
+  border: 1px solid #a17b40;
+  background:
+    linear-gradient(rgba(255, 251, 235, 0.7), rgba(247, 237, 211, 0.64)),
+    repeating-linear-gradient(90deg, transparent, transparent 19px, rgba(143, 104, 48, 0.025) 20px);
+  box-shadow: inset 0 0 0 3px rgba(255, 249, 226, 0.56), inset 0 0 28px rgba(143, 104, 48, 0.08);
+}
+
+.game-lane {
+  position: relative;
+  min-width: 0;
+  min-height: 337px;
+  flex: 1;
+}
+
+.single-lane {
+  width: 100%;
+}
+
+.lane-pair {
+  display: grid;
+  width: 100%;
+  min-height: 337px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.lane-pair .game-lane + .game-lane {
+  border-left: 1px dashed rgba(139, 101, 48, 0.58);
+}
+
+.lane-label {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  color: rgba(105, 76, 39, 0.68);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.playfield-note {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  margin: 0;
+  color: rgba(105, 76, 39, 0.6);
+  font-size: 0.72rem;
+  font-style: italic;
+}
+
+.folio-colophon {
+  margin: 16px 0 0;
+  color: #806034;
+  font-size: 0.68rem;
+  letter-spacing: 0.18em;
+}
+
+.environment-actions {
+  gap: 12px;
 }
 
 .panel-status {
@@ -328,6 +558,57 @@ footer {
 
   .level-card {
     min-height: 165px;
+  }
+
+  .manuscript-page {
+    min-height: 450px;
+    padding: 15px 9px;
+    border-width: 5px;
+  }
+
+  .gear-wheel {
+    width: 44px;
+    height: 44px;
+  }
+
+  .small-gear {
+    width: 36px;
+    height: 36px;
+  }
+
+  .manuscript-body {
+    grid-template-columns: 25px minmax(0, 1fr) 25px;
+    gap: 5px;
+    min-height: 310px;
+  }
+
+  .marginalia-note {
+    font-size: 0.49rem;
+    letter-spacing: 0.03em;
+  }
+
+  .illumination-mark {
+    font-size: 1rem;
+  }
+
+  .playfield {
+    min-height: 310px;
+    padding: 5px;
+  }
+
+  .game-lane,
+  .lane-pair {
+    min-height: 298px;
+  }
+
+  .lane-label,
+  .playfield-note {
+    font-size: 0.58rem;
+    letter-spacing: 0.05em;
+  }
+
+  .environment-actions {
+    flex-direction: column;
   }
 
   .setting-row {
