@@ -1,6 +1,6 @@
 # Parchment-Seal Collimator
 
-Phase 5 adds a movable parchment-seal collimator to the Canvas environment. Parallel incoming rays narrow through the device; activation makes the outgoing ray glow. The same mechanism is drawn in Level 1 and in both Level 2 lanes. Positioning and activation are implemented, but target collision and full gameplay are not.
+Phase 6 adds a reusable parallel light-ray system to the Canvas environment. Multiple golden rays travel toward the movable parchment-seal collimator; when activated, they converge and continue as a narrow glowing ray aligned to its position. Ray creation, updating, and drawing are separate reusable functions. The system works in Level 1 and both Level 2 lanes. Target collision and full gameplay are not implemented.
 
 ## Run with VS Code Live Server
 
@@ -14,5 +14,5 @@ Phase 5 adds a movable parchment-seal collimator to the Canvas environment. Para
 
 - `index.html` — menu, navigation panels, level cards, manuscript environment canvas, settings, and Phase 1 preview
 - `style.css` — responsive parchment, manuscript decorations, and responsive canvas layout
-- `script.js` — game states, guarded animation loop, reusable collimator update/drawing, canvas rendering/resizing, navigation, and Phase 1 canvas check
+- `script.js` — game states, guarded animation loop, reusable ray creation/update/drawing and collimator controls, canvas rendering/resizing, navigation, and Phase 1 canvas check
 - `assets/` — reserved for project assets in a later phase

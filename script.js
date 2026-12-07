@@ -52,9 +52,12 @@ const collimatorSpeed = 0.62;
 const collimatorStep = 0.05;
 const collimatorMinimum = 0.18;
 const collimatorMaximum = 0.82;
+const raysPerLane = 3;
+const raySpeed = 0.46;
 
 let gameState = GAME_STATES.MENU;
 let currentLevel = Number(manuscriptEnvironment.dataset.level);
+let rays = createRays(1);
 let frameRequestId = null;
 let previousFrameTime = null;
 let animationTime = 0;
@@ -199,9 +202,17 @@ function drawLaneDivider() {
 }
 
 function updateCollimatorPosition(horizontalDelta, verticalDelta) {
+  const laneCount = currentLevel === 2 ? 2 : 1;
+  const laneWidth = canvasWidth ? canvasWidth / laneCount : 640 / laneCount;
+  const deviceWidth = Math.max(28, Math.min(42, laneWidth * 0.14));
+  const minimumX = Math.min(
+    0.48,
+    Math.max(collimatorMinimum, (deviceWidth / 2 + 20) / laneWidth)
+  );
+  const maximumX = 1 - minimumX;
   const nextX = Math.max(
-    collimatorMinimum,
-    Math.min(collimatorMaximum, collimator.x + horizontalDelta)
+    minimumX,
+    Math.min(maximumX, collimator.x + horizontalDelta)
   );
   const nextY = Math.max(
     collimatorMinimum,
@@ -234,6 +245,24 @@ function updateCollimator(deltaSeconds) {
   }
 }
 
+function createRays(laneCount) {
+  return Array.from({ length: laneCount * raysPerLane }, (_, index) => {
+    const laneIndex = Math.floor(index / raysPerLane);
+    const rayIndex = index % raysPerLane;
+    return {
+      laneIndex,
+      offset: rayIndex - 1,
+      progress: (rayIndex / raysPerLane + laneIndex * 0.17) % 1
+    };
+  });
+}
+
+function updateRays(deltaSeconds) {
+  rays.forEach((ray) => {
+    ray.progress = (ray.progress + raySpeed * deltaSeconds) % 1;
+  });
+}
+
 function updateMechanismReadouts() {
   const positionText = `Position: X ${Math.round(collimator.x * 100)}%, Y ${Math.round(collimator.y * 100)}%`;
   const activeText = collimator.active ? "Active" : "Inactive";
@@ -263,7 +292,72 @@ function setCollimatorActive(isActive) {
   draw();
 }
 
-function drawCollimatorAndRays(laneLeft, laneRight, laneTop, laneBottom) {
+function drawRays(laneIndex, laneLeft, laneRight, centerY, frontX, backX, raySpread, rayStart) {
+  const incomingLength = Math.max(0, frontX - rayStart);
+  const focusingLength = backX - frontX;
+  const outgoingLength = Math.max(0, laneRight - 10 - backX);
+  const totalLength = incomingLength + (collimator.active ? focusingLength + outgoingLength : 0);
+
+  context.save();
+  context.lineWidth = 1.2;
+  context.strokeStyle = "#b68a3a";
+  context.shadowColor = "rgba(221, 175, 72, 0.72)";
+  context.shadowBlur = 3;
+  [-1, 0, 1].forEach((rayOffset) => {
+    context.beginPath();
+    context.moveTo(rayStart, centerY + rayOffset * raySpread);
+    context.lineTo(frontX, centerY + rayOffset * raySpread);
+    context.stroke();
+  });
+
+  if (collimator.active) {
+    context.lineWidth = 1;
+    context.strokeStyle = "rgba(210, 163, 63, 0.9)";
+    context.beginPath();
+    context.moveTo(frontX, centerY - raySpread);
+    context.lineTo(backX, centerY - 2);
+    context.moveTo(frontX, centerY);
+    context.lineTo(backX, centerY);
+    context.moveTo(frontX, centerY + raySpread);
+    context.lineTo(backX, centerY + 2);
+    context.stroke();
+
+    context.lineWidth = 3;
+    context.strokeStyle = "#f3c457";
+    context.shadowColor = "rgba(239, 185, 65, 0.95)";
+    context.shadowBlur = 10;
+    context.beginPath();
+    context.moveTo(backX, centerY);
+    context.lineTo(laneRight - 10, centerY);
+    context.stroke();
+  }
+
+  context.shadowBlur = 8;
+  rays.filter((ray) => ray.laneIndex === laneIndex).forEach((ray) => {
+    let remainingDistance = ray.progress * totalLength;
+    let particleX = rayStart;
+    let particleY = centerY + ray.offset * raySpread;
+
+    if (remainingDistance <= incomingLength || !collimator.active) {
+      particleX += remainingDistance;
+    } else if (remainingDistance <= incomingLength + focusingLength) {
+      const focusProgress = (remainingDistance - incomingLength) / focusingLength;
+      particleX = frontX + focusProgress * focusingLength;
+      particleY = centerY + ray.offset * raySpread * (1 - focusProgress);
+    } else {
+      particleX = backX + remainingDistance - incomingLength - focusingLength;
+      particleY = centerY;
+    }
+
+    context.beginPath();
+    context.arc(particleX, particleY, 2.3, 0, Math.PI * 2);
+    context.fillStyle = "#fff0a8";
+    context.fill();
+  });
+  context.restore();
+}
+
+function drawCollimatorAndRays(laneLeft, laneRight, laneTop, laneBottom, laneIndex) {
   const laneWidth = laneRight - laneLeft;
   const laneHeight = laneBottom - laneTop;
   const centerX = laneLeft + collimator.x * laneWidth;
@@ -275,39 +369,8 @@ function drawCollimatorAndRays(laneLeft, laneRight, laneTop, laneBottom) {
   const raySpread = Math.min(23, laneHeight * 0.1);
   const rayStart = laneLeft + 12;
 
+  drawRays(laneIndex, laneLeft, laneRight, centerY, frontX, backX, raySpread, rayStart);
   context.save();
-  context.lineWidth = 1.5;
-  context.strokeStyle = collimator.active ? "#c9973f" : "rgba(151, 111, 49, 0.64)";
-
-  [-raySpread, 0, raySpread].forEach((offset) => {
-    context.beginPath();
-    context.moveTo(rayStart, centerY + offset);
-    context.lineTo(frontX, centerY + offset);
-    context.stroke();
-  });
-
-  context.lineWidth = 1;
-  context.beginPath();
-  context.moveTo(frontX, centerY - raySpread);
-  context.lineTo(backX, centerY - 2);
-  context.moveTo(frontX, centerY);
-  context.lineTo(backX, centerY);
-  context.moveTo(frontX, centerY + raySpread);
-  context.lineTo(backX, centerY + 2);
-  context.stroke();
-
-  context.setLineDash(collimator.active ? [] : [4, 5]);
-  context.lineWidth = collimator.active ? 3 : 1.5;
-  context.strokeStyle = collimator.active ? "#f0bf50" : "rgba(173, 132, 59, 0.62)";
-  context.shadowColor = collimator.active ? "rgba(239, 185, 65, 0.88)" : "transparent";
-  context.shadowBlur = collimator.active ? 9 : 0;
-  context.beginPath();
-  context.moveTo(backX, centerY);
-  context.lineTo(laneRight - 10, centerY);
-  context.stroke();
-  context.setLineDash([]);
-  context.shadowBlur = 0;
-
   const deviceTop = centerY - deviceHeight / 2;
   const deviceLeft = centerX - deviceWidth / 2;
   const housing = context.createLinearGradient(deviceLeft, deviceTop, deviceLeft + deviceWidth, deviceTop);
@@ -376,6 +439,7 @@ function update(deltaSeconds) {
   if (gameState === GAME_STATES.PLAYING) {
     animationTime = (animationTime + deltaSeconds) % (Math.PI * 2);
     updateCollimator(deltaSeconds);
+    updateRays(deltaSeconds);
   }
 }
 
@@ -420,10 +484,10 @@ function draw() {
 
   if (currentLevel === 2) {
     drawLaneDivider();
-    drawCollimatorAndRays(0, canvasWidth / 2, 38, canvasHeight - 16);
-    drawCollimatorAndRays(canvasWidth / 2, canvasWidth, 38, canvasHeight - 16);
+    drawCollimatorAndRays(0, canvasWidth / 2, 38, canvasHeight - 16, 0);
+    drawCollimatorAndRays(canvasWidth / 2, canvasWidth, 38, canvasHeight - 16, 1);
   } else {
-    drawCollimatorAndRays(0, canvasWidth, 38, canvasHeight - 16);
+    drawCollimatorAndRays(0, canvasWidth, 38, canvasHeight - 16, 0);
   }
 
   drawStateOverlay();
@@ -505,6 +569,7 @@ levelCards.forEach((card) => {
     folioKicker.textContent = isLevelTwo ? "Folio II" : "Folio I";
     folioTitle.textContent = card.querySelector(".level-caption").textContent;
     currentLevel = Number(level);
+    rays = createRays(isLevelTwo ? 2 : 1);
     openEnvironmentButton.textContent = `Preview Level ${level} Environment`;
     openEnvironmentButton.disabled = false;
     levelStatus.textContent =
