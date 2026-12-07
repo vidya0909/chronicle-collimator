@@ -20,10 +20,38 @@ const canvas = document.querySelector("#game-canvas");
 const phaseOneCanvas = document.querySelector("#phase-one-canvas");
 const pauseButton = document.querySelector("#pause-button");
 const gameStateStatus = document.querySelector("#game-state-status");
+const mechanismPosition = document.querySelector("#mechanism-position");
+const activationStatus = document.querySelector("#activation-status");
+const activationLamp = document.querySelector("#activation-lamp");
+const activationToggle = document.querySelector("#activation-toggle");
+const directionButtons = document.querySelectorAll("[data-direction]");
 const startButton = document.querySelector("#start-button");
 const phaseOneStatus = document.querySelector("#game-status");
 const context = canvas.getContext("2d");
 const phaseOneContext = phaseOneCanvas.getContext("2d");
+
+const collimator = { x: 0.5, y: 0.5, active: false };
+const movementKeys = new Set();
+const movementKeyCodes = new Set([
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "KeyW",
+  "KeyA",
+  "KeyS",
+  "KeyD"
+]);
+const directionVectors = {
+  up: [0, -1],
+  down: [0, 1],
+  left: [-1, 0],
+  right: [1, 0]
+};
+const collimatorSpeed = 0.62;
+const collimatorStep = 0.05;
+const collimatorMinimum = 0.18;
+const collimatorMaximum = 0.82;
 
 let gameState = GAME_STATES.MENU;
 let currentLevel = Number(manuscriptEnvironment.dataset.level);
@@ -45,6 +73,14 @@ function setGameState(nextState) {
   pauseButton.textContent = gameState === GAME_STATES.PAUSED ? "Resume" : "Pause";
   pauseButton.disabled =
     gameState !== GAME_STATES.PLAYING && gameState !== GAME_STATES.PAUSED;
+  directionButtons.forEach((button) => {
+    button.disabled = gameState !== GAME_STATES.PLAYING;
+  });
+  activationToggle.disabled = gameState !== GAME_STATES.PLAYING;
+
+  if (gameState !== GAME_STATES.PLAYING) {
+    movementKeys.clear();
+  }
 }
 
 function showPanel(panelId) {
@@ -162,6 +198,162 @@ function drawLaneDivider() {
   context.restore();
 }
 
+function updateCollimatorPosition(horizontalDelta, verticalDelta) {
+  const nextX = Math.max(
+    collimatorMinimum,
+    Math.min(collimatorMaximum, collimator.x + horizontalDelta)
+  );
+  const nextY = Math.max(
+    collimatorMinimum,
+    Math.min(collimatorMaximum, collimator.y + verticalDelta)
+  );
+
+  if (nextX === collimator.x && nextY === collimator.y) {
+    return false;
+  }
+
+  collimator.x = nextX;
+  collimator.y = nextY;
+  updateMechanismReadouts();
+  return true;
+}
+
+function updateCollimator(deltaSeconds) {
+  const horizontalDirection =
+    Number(movementKeys.has("ArrowRight") || movementKeys.has("KeyD")) -
+    Number(movementKeys.has("ArrowLeft") || movementKeys.has("KeyA"));
+  const verticalDirection =
+    Number(movementKeys.has("ArrowDown") || movementKeys.has("KeyS")) -
+    Number(movementKeys.has("ArrowUp") || movementKeys.has("KeyW"));
+
+  if (horizontalDirection || verticalDirection) {
+    updateCollimatorPosition(
+      horizontalDirection * collimatorSpeed * deltaSeconds,
+      verticalDirection * collimatorSpeed * deltaSeconds
+    );
+  }
+}
+
+function updateMechanismReadouts() {
+  const positionText = `Position: X ${Math.round(collimator.x * 100)}%, Y ${Math.round(collimator.y * 100)}%`;
+  const activeText = collimator.active ? "Active" : "Inactive";
+  const activeValue = String(collimator.active);
+
+  if (mechanismPosition.textContent !== positionText) {
+    mechanismPosition.textContent = positionText;
+  }
+  if (activationStatus.textContent !== activeText) {
+    activationStatus.textContent = activeText;
+  }
+  if (activationLamp.dataset.active !== activeValue) {
+    activationLamp.dataset.active = activeValue;
+  }
+  if (activationToggle.getAttribute("aria-pressed") !== activeValue) {
+    activationToggle.setAttribute("aria-pressed", activeValue);
+    activationToggle.textContent = collimator.active
+      ? "Deactivate Collimator"
+      : "Activate Collimator";
+    activationToggle.classList.toggle("is-active", collimator.active);
+  }
+}
+
+function setCollimatorActive(isActive) {
+  collimator.active = isActive;
+  updateMechanismReadouts();
+  draw();
+}
+
+function drawCollimatorAndRays(laneLeft, laneRight, laneTop, laneBottom) {
+  const laneWidth = laneRight - laneLeft;
+  const laneHeight = laneBottom - laneTop;
+  const centerX = laneLeft + collimator.x * laneWidth;
+  const centerY = laneTop + collimator.y * laneHeight;
+  const deviceWidth = Math.max(28, Math.min(42, laneWidth * 0.14));
+  const deviceHeight = Math.min(90, laneHeight * 0.32);
+  const frontX = centerX - deviceWidth / 2;
+  const backX = centerX + deviceWidth / 2;
+  const raySpread = Math.min(23, laneHeight * 0.1);
+  const rayStart = laneLeft + 12;
+
+  context.save();
+  context.lineWidth = 1.5;
+  context.strokeStyle = collimator.active ? "#c9973f" : "rgba(151, 111, 49, 0.64)";
+
+  [-raySpread, 0, raySpread].forEach((offset) => {
+    context.beginPath();
+    context.moveTo(rayStart, centerY + offset);
+    context.lineTo(frontX, centerY + offset);
+    context.stroke();
+  });
+
+  context.lineWidth = 1;
+  context.beginPath();
+  context.moveTo(frontX, centerY - raySpread);
+  context.lineTo(backX, centerY - 2);
+  context.moveTo(frontX, centerY);
+  context.lineTo(backX, centerY);
+  context.moveTo(frontX, centerY + raySpread);
+  context.lineTo(backX, centerY + 2);
+  context.stroke();
+
+  context.setLineDash(collimator.active ? [] : [4, 5]);
+  context.lineWidth = collimator.active ? 3 : 1.5;
+  context.strokeStyle = collimator.active ? "#f0bf50" : "rgba(173, 132, 59, 0.62)";
+  context.shadowColor = collimator.active ? "rgba(239, 185, 65, 0.88)" : "transparent";
+  context.shadowBlur = collimator.active ? 9 : 0;
+  context.beginPath();
+  context.moveTo(backX, centerY);
+  context.lineTo(laneRight - 10, centerY);
+  context.stroke();
+  context.setLineDash([]);
+  context.shadowBlur = 0;
+
+  const deviceTop = centerY - deviceHeight / 2;
+  const deviceLeft = centerX - deviceWidth / 2;
+  const housing = context.createLinearGradient(deviceLeft, deviceTop, deviceLeft + deviceWidth, deviceTop);
+  housing.addColorStop(0, "#8a622d");
+  housing.addColorStop(0.28, "#e5c779");
+  housing.addColorStop(0.52, "#fff0bc");
+  housing.addColorStop(0.78, "#c49a4e");
+  housing.addColorStop(1, "#765329");
+  context.fillStyle = housing;
+  context.strokeStyle = "#755326";
+  context.lineWidth = 1.5;
+  context.shadowColor = collimator.active ? "rgba(239, 185, 65, 0.7)" : "transparent";
+  context.shadowBlur = collimator.active ? 10 : 0;
+  context.fillRect(deviceLeft, deviceTop, deviceWidth, deviceHeight);
+  context.strokeRect(deviceLeft, deviceTop, deviceWidth, deviceHeight);
+  context.shadowBlur = 0;
+
+  context.beginPath();
+  context.arc(centerX, centerY, Math.max(7, deviceWidth * 0.25), 0, Math.PI * 2);
+  const lens = context.createRadialGradient(
+    centerX - 3,
+    centerY - 3,
+    1,
+    centerX,
+    centerY,
+    Math.max(7, deviceWidth * 0.25)
+  );
+  lens.addColorStop(0, collimator.active ? "#fff6c8" : "#f4e7c7");
+  lens.addColorStop(0.55, collimator.active ? "#e4b54e" : "#c8b07b");
+  lens.addColorStop(1, "#72512a");
+  context.fillStyle = lens;
+  context.strokeStyle = collimator.active ? "#fff0ad" : "#6e4c24";
+  context.lineWidth = 1.5;
+  context.fill();
+  context.stroke();
+
+  [deviceTop + 8, deviceTop + deviceHeight - 8].forEach((y) => {
+    context.beginPath();
+    context.arc(centerX, y, 2.2, 0, Math.PI * 2);
+    context.fillStyle = "#694a23";
+    context.fill();
+  });
+
+  context.restore();
+}
+
 function drawStateOverlay() {
   if (gameState === GAME_STATES.PLAYING || gameState === GAME_STATES.MENU) {
     return;
@@ -183,6 +375,7 @@ function drawStateOverlay() {
 function update(deltaSeconds) {
   if (gameState === GAME_STATES.PLAYING) {
     animationTime = (animationTime + deltaSeconds) % (Math.PI * 2);
+    updateCollimator(deltaSeconds);
   }
 }
 
@@ -227,6 +420,10 @@ function draw() {
 
   if (currentLevel === 2) {
     drawLaneDivider();
+    drawCollimatorAndRays(0, canvasWidth / 2, 38, canvasHeight - 16);
+    drawCollimatorAndRays(canvasWidth / 2, canvasWidth, 38, canvasHeight - 16);
+  } else {
+    drawCollimatorAndRays(0, canvasWidth, 38, canvasHeight - 16);
   }
 
   drawStateOverlay();
@@ -329,6 +526,49 @@ pauseButton.addEventListener("click", () => {
   }
 });
 
+directionButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    if (gameState !== GAME_STATES.PLAYING) {
+      return;
+    }
+
+    const [horizontal, vertical] = directionVectors[button.dataset.direction];
+    if (updateCollimatorPosition(horizontal * collimatorStep, vertical * collimatorStep)) {
+      draw();
+    }
+  });
+});
+
+activationToggle.addEventListener("click", () => {
+  if (gameState === GAME_STATES.PLAYING) {
+    setCollimatorActive(!collimator.active);
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (gameState !== GAME_STATES.PLAYING || document.querySelector("#environment-panel").hidden) {
+    return;
+  }
+
+  if (event.code === "Space") {
+    event.preventDefault();
+    if (!event.repeat) {
+      setCollimatorActive(!collimator.active);
+    }
+  } else if (movementKeyCodes.has(event.code)) {
+    event.preventDefault();
+    movementKeys.add(event.code);
+  }
+});
+
+document.addEventListener("keyup", (event) => {
+  movementKeys.delete(event.code);
+});
+
+window.addEventListener("blur", () => {
+  movementKeys.clear();
+});
+
 startButton.addEventListener("click", () => {
   phaseOneStatus.textContent = "Canvas and Start Game button are working.";
   drawPhaseOneCanvas(true);
@@ -344,4 +584,5 @@ window.addEventListener("resize", () => {
   }
 });
 
+updateMechanismReadouts();
 setGameState(GAME_STATES.MENU);
