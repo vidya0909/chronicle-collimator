@@ -96,14 +96,14 @@
               <span class="marginalia-note vertical-note">IN LUMINE</span>
             </aside>
             <div class="playfield">
-              <div id="single-lane" class="game-lane single-lane" aria-label="Level 1 open gameplay lane">
-                <span class="lane-label">Open Playfield</span>
-              </div>
-              <div id="level-two-lanes" class="lane-pair" aria-label="Level 2 separate gameplay lanes" hidden>
-                <div class="game-lane"><span class="lane-label">Left Lane</span></div>
-                <div class="game-lane"><span class="lane-label">Right Lane</span></div>
-              </div>
-              <p class="playfield-note">Gameplay area reserved</p>
+              <canvas
+                id="game-canvas"
+                class="game-canvas"
+                aria-label="Parchment game environment with an open gameplay area"
+                aria-describedby="canvas-description"
+              >
+                Your browser does not support the HTML5 canvas.
+              </canvas>
             </div>
             <aside class="marginalia marginalia-right" aria-label="Right page marginalia">
               <span class="illumination-mark" aria-hidden="true">❧</span>
@@ -113,6 +113,13 @@
           </div>
           <div class="folio-rule folio-rule-bottom" aria-hidden="true"><span></span></div>
           <p class="folio-colophon">SIGILLUM · CUSTODIA · MEMORIA</p>
+        </div>
+        <p id="canvas-description" class="visually-hidden">
+          The canvas shows a parchment environment with gold mechanical placeholders. Level 2 has distinct left and right lanes.
+        </p>
+        <div class="game-controls environment-controls">
+          <button id="pause-button" class="secondary-button" type="button">Pause</button>
+          <p id="game-state-status" class="panel-status" role="status" aria-live="polite">State: MENU</p>
         </div>
         <div class="panel-actions environment-actions">
           <button class="secondary-button" type="button" data-panel-target="levels-panel">Back to Level Selection</button>
@@ -158,7 +165,7 @@
           <h2 id="preview-heading">Canvas preview</h2>
         </div>
         <div class="canvas-frame">
-          <canvas id="game-canvas" aria-label="Parchment-Seal Collimator game canvas">
+          <canvas id="phase-one-canvas" aria-label="Parchment-Seal Collimator Phase 1 canvas preview">
             Your browser does not support the HTML5 canvas.
           </canvas>
         </div>
@@ -171,7 +178,7 @@
         </div>
       </section>
 
-      <footer>Phase 3 manuscript environment · Gameplay not yet implemented</footer>
+      <footer>Phase 4 canvas system · Gameplay not yet implemented</footer>
     </main>
   </body>
 </html>

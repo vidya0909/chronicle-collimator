@@ -407,46 +407,11 @@ button:disabled:hover {
   box-shadow: inset 0 0 0 3px rgba(255, 249, 226, 0.56), inset 0 0 28px rgba(143, 104, 48, 0.08);
 }
 
-.game-lane {
-  position: relative;
-  min-width: 0;
-  min-height: 337px;
-  flex: 1;
-}
-
-.single-lane {
-  width: 100%;
-}
-
-.lane-pair {
-  display: grid;
-  width: 100%;
-  min-height: 337px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.lane-pair .game-lane + .game-lane {
-  border-left: 1px dashed rgba(139, 101, 48, 0.58);
-}
-
-.lane-label {
+.game-canvas {
   position: absolute;
-  top: 10px;
-  left: 12px;
-  color: rgba(105, 76, 39, 0.68);
-  font-size: 0.72rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.playfield-note {
-  position: absolute;
-  right: 12px;
-  bottom: 10px;
-  margin: 0;
-  color: rgba(105, 76, 39, 0.6);
-  font-size: 0.72rem;
-  font-style: italic;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .folio-colophon {
@@ -528,6 +493,20 @@ canvas {
   margin: 0;
 }
 
+.environment-controls {
+  padding-top: 16px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
 footer {
   margin-top: 24px;
   color: #765d3b;
@@ -594,17 +573,6 @@ footer {
   .playfield {
     min-height: 310px;
     padding: 5px;
-  }
-
-  .game-lane,
-  .lane-pair {
-    min-height: 298px;
-  }
-
-  .lane-label,
-  .playfield-note {
-    font-size: 0.58rem;
-    letter-spacing: 0.05em;
   }
 
   .environment-actions {
