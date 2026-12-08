@@ -20,6 +20,8 @@ Phase 17 combines the resource and performance displays into one responsive parc
 
 Phase 18 adds accessible pause, victory, and Game Over screens. Pausing stops the animation loop and resource drain; victory reports completed targets, final score, and the share of Seal Energy remaining, while Game Over names the failure reason and final score. Each state offers restart and navigation to level selection or the main menu. Restart rebuilds the current level's mechanisms, targets, rays, resources, score, timer, and conveyor state.
 
+Phase 19 adds original, locally synthesized Web Audio effects for button clicks, collimator activation, alignment results, resource warnings, conveyor reversal, victory, and Game Over. Audio starts only in response to user interaction; Settings provides a mute toggle and volume slider. Canvas rays, active collimators, target success bursts, conveyor reversals, fading marginalia, and the victory panel animate without external assets. Existing ink and warning transitions respect reduced-motion preferences.
+
 ## Run with VS Code Live Server
 
 1. Open this project folder in VS Code.
@@ -29,11 +31,12 @@ Phase 18 adds accessible pause, victory, and Game Over screens. Pausing stops th
 5. Use **A / Left Arrow**, **D / Right Arrow**, **W / Up Arrow**, and **S / Down Arrow** to move the selected collimator. Press **Space** or select **Activate Collimator** to spend a charge, emit the beam, and check alignment.
 6. In Level 2, select a lane with its lane button or click that side of the canvas. Click the mechanism to activate it, or click elsewhere on the page to reposition it.
 7. Every third valid activation reverses the conveyor direction or directions; use the lane arrows and activation counter to track the change.
-8. Align targets quickly and accurately while preserving Seal Energy to maximize score. Press **P** to pause or resume and **R** to restart the current level. The pause, victory, and Game Over screens also provide restart and navigation options.
+8. Use **Settings** to mute sound effects or adjust their volume. Sound plays only after you interact with the page.
+9. Align targets quickly and accurately while preserving Seal Energy to maximize score. Press **P** to pause or resume and **R** to restart the current level. The pause, victory, and Game Over screens also provide restart and navigation options.
 
 ## Project files
 
-- `index.html` — menu, navigation panels, level cards, level-specific guides, parchment HUD, game-state screens, manuscript environment canvas, settings, and Phase 1 preview
-- `style.css` — responsive parchment, manuscript decorations, unified HUD, warning indicators, state-screen styling, tutorial guides, and canvas layout
-- `script.js` — game states, guarded animation loop, configurable resources and scoring, win/Game Over summaries, HUD updates, reusable ray/aperture collision checks, alignment/refund logic, independent lane mechanisms, keyboard/mouse controls, canvas rendering/resizing, navigation, and Phase 1 canvas check
+- `index.html` — menu, navigation panels, level cards, level-specific guides, parchment HUD, game-state screens, sound settings, manuscript environment canvas, and Phase 1 preview
+- `style.css` — responsive parchment, manuscript decorations, unified HUD, warning indicators, state-screen styling, sound controls, motion effects, tutorial guides, and canvas layout
+- `script.js` — game states, guarded animation loop, local Web Audio effects and volume controls, configurable resources and scoring, win/Game Over summaries, HUD updates, reusable ray/aperture collision checks, alignment/refund logic, independent lane mechanisms, keyboard/mouse controls, canvas rendering/resizing, navigation, and Phase 1 canvas check
 - `assets/` — reserved for project assets in a later phase

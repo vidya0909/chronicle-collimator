@@ -17,6 +17,9 @@ const environmentHeading = document.querySelector("#environment-heading");
 const folioKicker = document.querySelector("#folio-kicker");
 const folioTitle = document.querySelector("#folio-title");
 const soundToggle = document.querySelector("#sound-toggle");
+const soundVolumeControl = document.querySelector("#sound-volume");
+const soundVolumeValue = document.querySelector("#sound-volume-value");
+const soundStatus = document.querySelector("#sound-status");
 const canvas = document.querySelector("#game-canvas");
 const phaseOneCanvas = document.querySelector("#phase-one-canvas");
 const pauseButton = document.querySelector("#pause-button");
@@ -151,6 +154,77 @@ const scoringConfigs = {
   }
 };
 const bestScoresStorageKey = "parchmentSealCollimatorBestScores";
+const soundProfiles = Object.freeze({
+  button: {
+    wave: "sine",
+    gain: 0.12,
+    notes: [{ frequency: 660, duration: 0.045 }]
+  },
+  activation: {
+    wave: "triangle",
+    gain: 0.2,
+    notes: [
+      { frequency: 245, slideTo: 420, duration: 0.15 },
+      { frequency: 490, duration: 0.11, delay: 0.07 }
+    ]
+  },
+  alignment: {
+    wave: "sine",
+    gain: 0.19,
+    notes: [
+      { frequency: 660, duration: 0.13 },
+      { frequency: 880, duration: 0.19, delay: 0.08 }
+    ]
+  },
+  failure: {
+    wave: "triangle",
+    gain: 0.16,
+    notes: [
+      { frequency: 280, duration: 0.14 },
+      { frequency: 185, duration: 0.2, delay: 0.1 }
+    ]
+  },
+  energyWarning: {
+    wave: "sine",
+    gain: 0.13,
+    notes: [{ frequency: 390, duration: 0.18 }]
+  },
+  inkWarning: {
+    wave: "sine",
+    gain: 0.13,
+    notes: [
+      { frequency: 330, duration: 0.17 },
+      { frequency: 294, duration: 0.2, delay: 0.14 }
+    ]
+  },
+  reversal: {
+    wave: "triangle",
+    gain: 0.16,
+    notes: [
+      { frequency: 330, duration: 0.12 },
+      { frequency: 494, duration: 0.12, delay: 0.07 },
+      { frequency: 659, duration: 0.18, delay: 0.14 }
+    ]
+  },
+  victory: {
+    wave: "sine",
+    gain: 0.17,
+    notes: [
+      { frequency: 523, duration: 0.2 },
+      { frequency: 659, duration: 0.2, delay: 0.11 },
+      { frequency: 784, duration: 0.3, delay: 0.22 }
+    ]
+  },
+  gameOver: {
+    wave: "triangle",
+    gain: 0.16,
+    notes: [
+      { frequency: 392, duration: 0.18 },
+      { frequency: 294, duration: 0.2, delay: 0.14 },
+      { frequency: 220, duration: 0.28, delay: 0.28 }
+    ]
+  }
+});
 
 let gameState = GAME_STATES.MENU;
 let currentLevel = Number(manuscriptEnvironment.dataset.level);
@@ -169,6 +243,106 @@ let canvasWidth = 0;
 let canvasHeight = 0;
 let reversalFlashRemaining = 0;
 let gameOverReason = "";
+let soundEnabled = soundToggle.getAttribute("aria-pressed") === "true";
+let soundVolume = Number(soundVolumeControl.value) / 100;
+let audioContext = null;
+let soundMasterGain = null;
+let audioUnavailable = false;
+let energyWarningWasActive = false;
+let inkWarningWasActive = false;
+
+function getAudioContext() {
+  const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextConstructor) {
+    audioUnavailable = true;
+    soundStatus.textContent = "Web Audio is not supported by this browser.";
+    return null;
+  }
+
+  if (!audioContext) {
+    try {
+      audioContext = new AudioContextConstructor();
+    } catch (error) {
+      audioUnavailable = true;
+      console.error("Could not initialize game audio.", error);
+      soundStatus.textContent = "Game audio could not be initialized in this browser.";
+      return null;
+    }
+
+    soundMasterGain = audioContext.createGain();
+    soundMasterGain.gain.value = soundEnabled ? soundVolume : 0;
+    soundMasterGain.connect(audioContext.destination);
+  }
+
+  if (audioContext.state === "suspended") {
+    audioContext.resume().catch((error) => {
+      audioUnavailable = true;
+      console.error("Could not resume game audio.", error);
+      soundStatus.textContent = "Game audio could not be started. Check browser audio permissions.";
+    });
+  }
+
+  return audioContext;
+}
+
+function playSound(name) {
+  const profile = soundProfiles[name];
+  if (!profile) {
+    throw new RangeError(`Unknown sound effect: ${name}`);
+  }
+  if (!soundEnabled || soundVolume === 0) {
+    return;
+  }
+
+  const audio = getAudioContext();
+  if (!audio || !soundMasterGain) {
+    return;
+  }
+
+  profile.notes.forEach((note) => {
+    const oscillator = audio.createOscillator();
+    const envelope = audio.createGain();
+    const startTime = audio.currentTime + (note.delay || 0);
+    const endTime = startTime + note.duration;
+    const peakGain = profile.gain;
+
+    oscillator.type = profile.wave;
+    oscillator.frequency.setValueAtTime(note.frequency, startTime);
+    if (note.slideTo) {
+      oscillator.frequency.exponentialRampToValueAtTime(note.slideTo, endTime);
+    }
+    envelope.gain.setValueAtTime(0.0001, startTime);
+    envelope.gain.exponentialRampToValueAtTime(peakGain, startTime + 0.012);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, endTime);
+    oscillator.connect(envelope);
+    envelope.connect(soundMasterGain);
+    oscillator.start(startTime);
+    oscillator.stop(endTime);
+  });
+}
+
+function updateSoundSettings() {
+  soundEnabled = soundToggle.getAttribute("aria-pressed") === "true";
+  soundVolume = Math.max(0, Math.min(1, Number(soundVolumeControl.value) / 100));
+  soundToggle.textContent = `Sound: ${soundEnabled ? "On" : "Off"}`;
+  soundVolumeValue.textContent = `${Math.round(soundVolume * 100)}%`;
+
+  if (soundMasterGain && audioContext) {
+    soundMasterGain.gain.setTargetAtTime(
+      soundEnabled ? soundVolume : 0,
+      audioContext.currentTime,
+      0.02
+    );
+  }
+
+  if (!audioUnavailable) {
+    soundStatus.textContent = !soundEnabled
+      ? "Sound effects are muted."
+      : soundVolume === 0
+        ? "Volume is at 0%; sound effects are inaudible."
+        : "Original sound effects are generated locally and play after interaction.";
+  }
+}
 
 function createCollimator() {
   return { x: 0.5, y: 0.5, active: false };
@@ -211,6 +385,7 @@ function reverseConveyors() {
     conveyorDirectionsByLevel[currentLevel].map((direction) => -direction);
   reversalFlashRemaining = 1.6;
   updateConveyorDirectionHud();
+  playSound("reversal");
 }
 
 function updateConveyorDirectionHud() {
@@ -362,6 +537,15 @@ function updateResourceHud() {
     resources.inkIntegrity <= inkWarningThreshold;
   const isEnergyWarning = resources.sealEnergy > 0 && resources.sealEnergy <= 2;
 
+  if (isEnergyWarning && !energyWarningWasActive) {
+    playSound("energyWarning");
+  }
+  if (isInkWarning && !inkWarningWasActive) {
+    playSound("inkWarning");
+  }
+  energyWarningWasActive = isEnergyWarning;
+  inkWarningWasActive = isInkWarning;
+
   sealEnergyMeter.max = config.maxSealEnergy;
   sealEnergyMeter.value = resources.sealEnergy;
   sealEnergyMeter.textContent = `${resources.sealEnergy} of ${config.maxSealEnergy}`;
@@ -442,6 +626,7 @@ function updateGameStateOverlay() {
   victoryStateScreen.hidden = !isWon;
   gameOverStateScreen.hidden = !isGameOver;
   stateResumeButton.hidden = !isPaused;
+  gameStateOverlay.dataset.state = gameState;
   gameStateOverlay.hidden = !isVisible;
 
   if (isWon) {
@@ -473,6 +658,7 @@ function setGameState(nextState) {
     throw new Error(`Unknown game state: ${nextState}`);
   }
 
+  const previousState = gameState;
   gameState = nextState;
   canvas.dataset.gameState = gameState;
   gameStateStatus.textContent = `State: ${gameState}`;
@@ -497,6 +683,16 @@ function setGameState(nextState) {
   updateGameStateOverlay();
   if (!environmentPanel.hidden) {
     draw();
+  }
+
+  if (previousState !== gameState && gameState === GAME_STATES.WON) {
+    window.setTimeout(() => {
+      if (gameState === GAME_STATES.WON) {
+        playSound("victory");
+      }
+    }, 220);
+  } else if (previousState !== gameState && gameState === GAME_STATES.GAME_OVER) {
+    playSound("gameOver");
   }
 }
 
@@ -906,6 +1102,7 @@ function updateTargets(deltaSeconds) {
     if (reached && !target.reached) {
       target.effectRemaining = 1.15;
       target.failed = false;
+      playSound("alignment");
       restoreSealEnergy();
       awardTargetScore(target);
     } else if (collimator.active && target.attempts > 0 && !reached) {
@@ -976,6 +1173,7 @@ function setCollimatorActive(isActive, laneIndex = selectedLaneIndex) {
       return;
     }
 
+    playSound("activation");
     resources.sealEnergy -= config.activationCost;
     resources.activationCount += 1;
     activationCounted = true;
@@ -995,11 +1193,14 @@ function setCollimatorActive(isActive, laneIndex = selectedLaneIndex) {
     if (!alignment.aligned) {
       target.failedAttempts += 1;
       scoreStats.failedAttempts += 1;
+      playSound("failure");
       updateScoreHud(
         `Failed alignment attempt ${scoreStats.failedAttempts}. ` +
         "No points awarded; adjust and retry."
       );
     }
+  } else if (!isActive && wasActive) {
+    playSound("button");
   }
 
   updateMechanismReadouts();
@@ -1197,9 +1398,9 @@ function drawRays(laneIndex, laneLeft, laneRight, centerY, frontX, backX, raySpr
 
   context.save();
   context.lineWidth = 1.2;
-  context.strokeStyle = "#b68a3a";
+  context.strokeStyle = collimator.active ? "#d2a44c" : "#b68a3a";
   context.shadowColor = "rgba(221, 175, 72, 0.72)";
-  context.shadowBlur = 3;
+  context.shadowBlur = 2.5 + (Math.sin(animationTime * 3) + 1) * 1.5;
   [-1, 0, 1].forEach((rayOffset) => {
     context.beginPath();
     context.moveTo(rayStart, centerY + rayOffset * raySpread);
@@ -1220,7 +1421,7 @@ function drawRays(laneIndex, laneLeft, laneRight, centerY, frontX, backX, raySpr
     context.lineWidth = 3;
     context.strokeStyle = "#f3c457";
     context.shadowColor = "rgba(239, 185, 65, 0.95)";
-    context.shadowBlur = 10;
+    context.shadowBlur = 8 + (Math.sin(animationTime * 4) + 1) * 2;
     context.beginPath();
     [-1, 0, 1].forEach((rayOffset) => {
       context.moveTo(backX, centerY + rayOffset * beamHalfSpread);
@@ -1229,7 +1430,7 @@ function drawRays(laneIndex, laneLeft, laneRight, centerY, frontX, backX, raySpr
     context.stroke();
   }
 
-  context.shadowBlur = 8;
+  context.shadowBlur = 6 + (Math.sin(animationTime * 5) + 1) * 2;
   rays.filter((ray) => ray.laneIndex === laneIndex).forEach((ray) => {
     let remainingDistance = ray.progress * totalLength;
     let particleX = rayStart;
@@ -1268,6 +1469,8 @@ function drawTarget(target) {
     context.globalAlpha = target.effectRemaining / 1.15;
     context.strokeStyle = "#f4ca64";
     context.lineWidth = 2;
+    context.shadowColor = "rgba(255, 215, 91, 0.88)";
+    context.shadowBlur = 7 + (Math.sin(animationTime * 8) + 1) * 3;
     context.beginPath();
     context.arc(
       geometry.centerX,
@@ -1291,6 +1494,7 @@ function drawTarget(target) {
       );
       context.stroke();
     }
+    context.shadowBlur = 0;
   }
 
   if (target.failed && !target.reached) {
@@ -1432,6 +1636,24 @@ function drawCollimatorAndRays(laneLeft, laneRight, laneTop, laneBottom, laneInd
   context.lineWidth = 1.5;
   context.fill();
   context.stroke();
+
+  if (collimator.active) {
+    const pulse = (Math.sin(animationTime * 6) + 1) / 2;
+    context.beginPath();
+    context.arc(
+      centerX,
+      centerY,
+      Math.max(7, deviceWidth * 0.25) + 3 + pulse * 2,
+      0,
+      Math.PI * 2
+    );
+    context.strokeStyle = `rgba(255, 239, 173, ${0.38 + pulse * 0.45})`;
+    context.lineWidth = 1.5;
+    context.shadowColor = "rgba(239, 185, 65, 0.85)";
+    context.shadowBlur = 5 + pulse * 7;
+    context.stroke();
+    context.shadowBlur = 0;
+  }
 
   [deviceTop + 8, deviceTop + deviceHeight - 8].forEach((y) => {
     context.beginPath();
@@ -1637,6 +1859,18 @@ function drawPhaseOneCanvas(isStarted = false) {
   );
 }
 
+document.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) {
+    return;
+  }
+
+  const clickedButton = event.target.closest("button");
+  if (!clickedButton || clickedButton.disabled || clickedButton === activationToggle) {
+    return;
+  }
+  playSound("button");
+}, true);
+
 panelNavigationButtons.forEach((button) => {
   button.addEventListener("click", () => {
     showPanel(button.dataset.panelTarget);
@@ -1682,8 +1916,10 @@ levelCards.forEach((card) => {
 soundToggle.addEventListener("click", () => {
   const isSoundEnabled = soundToggle.getAttribute("aria-pressed") !== "true";
   soundToggle.setAttribute("aria-pressed", String(isSoundEnabled));
-  soundToggle.textContent = `Sound: ${isSoundEnabled ? "On" : "Off"}`;
+  updateSoundSettings();
 });
+
+soundVolumeControl.addEventListener("input", updateSoundSettings);
 
 pauseButton.addEventListener("click", () => {
   togglePause();
@@ -1830,6 +2066,7 @@ window.addEventListener("resize", () => {
 });
 
 updateMechanismReadouts();
+updateSoundSettings();
 updateResourceHud();
 updateScoreHud();
 updateConveyorDirectionHud();

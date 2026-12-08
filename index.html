@@ -320,12 +320,25 @@
         <div class="setting-row">
           <div>
             <h3>Sound</h3>
-            <p class="panel-copy">Audio will be added in a later phase.</p>
+            <p class="panel-copy">Original sound effects are synthesized locally and begin only after interaction.</p>
           </div>
           <button id="sound-toggle" class="secondary-button" type="button" aria-pressed="true">
             Sound: On
           </button>
         </div>
+        <div class="setting-row volume-setting">
+          <div>
+            <label for="sound-volume">Volume</label>
+            <p class="panel-copy">Adjust the volume of game sound effects.</p>
+          </div>
+          <div class="sound-volume-control">
+            <input id="sound-volume" type="range" min="0" max="100" step="1" value="45">
+            <output id="sound-volume-value" for="sound-volume">45%</output>
+          </div>
+        </div>
+        <p id="sound-status" class="sound-status" role="status" aria-live="polite">
+          Sound effects are generated locally. No sound plays before you interact.
+        </p>
         <div class="panel-actions">
           <button class="secondary-button" type="button" data-panel-target="menu-panel">Back to Main Menu</button>
         </div>
@@ -350,7 +363,7 @@
         </div>
       </section>
 
-      <footer>Phase 17 · Integrated Parchment Game HUD</footer>
+      <footer>Phase 19 · Sound and Manuscript Effects</footer>
     </main>
   </body>
 </html>

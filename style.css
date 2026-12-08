@@ -691,6 +691,50 @@ button:disabled:hover {
   }
 }
 
+.activation-lamp[data-active="true"] {
+  animation: activation-lamp-pulse 1.2s ease-in-out infinite;
+}
+
+.activation-button.is-active {
+  animation: activation-button-pulse 1.8s ease-in-out infinite;
+}
+
+.hud-target-status[data-outcome="aligned"] {
+  animation: alignment-flourish 650ms ease-out;
+}
+
+@keyframes activation-lamp-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 6px rgba(226, 176, 59, 0.62), inset 0 0 0 2px #fff0bc;
+  }
+  50% {
+    box-shadow: 0 0 14px rgba(255, 212, 95, 0.98), inset 0 0 0 2px #fff8dc;
+  }
+}
+
+@keyframes activation-button-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 8px rgba(206, 157, 48, 0.3), inset 0 1px 0 rgba(255, 246, 213, 0.6);
+  }
+  50% {
+    box-shadow: 0 0 16px rgba(230, 185, 73, 0.68), inset 0 1px 0 rgba(255, 246, 213, 0.75);
+  }
+}
+
+@keyframes alignment-flourish {
+  0% {
+    background: rgba(235, 219, 180, 0.35);
+  }
+  35% {
+    background: rgba(250, 226, 159, 0.9);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
 .activation-counter-card p {
   align-items: center;
   gap: 8px;
@@ -744,6 +788,39 @@ button:disabled:hover {
 .setting-row .panel-copy {
   margin: 5px 0 0;
   font-size: 0.93rem;
+}
+
+.volume-setting label {
+  color: #54391f;
+  font-size: 1.15rem;
+  font-weight: bold;
+}
+
+.sound-volume-control {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(360px, 52%);
+}
+
+.sound-volume-control input {
+  width: 100%;
+  accent-color: #8b642c;
+}
+
+.sound-volume-control output {
+  min-width: 3.5em;
+  color: #62451f;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.sound-status {
+  min-height: 1.5em;
+  margin: 14px auto 0;
+  color: #765d3b;
+  font-size: 0.9rem;
+  text-align: center;
 }
 
 .canvas-frame {
@@ -1002,6 +1079,40 @@ canvas {
   text-align: center;
 }
 
+.game-state-overlay:not([hidden]) {
+  animation: state-overlay-appear 180ms ease-out both;
+}
+
+.game-state-overlay[data-state="WON"] .state-card {
+  animation: victory-reveal 850ms cubic-bezier(0.18, 0.72, 0.28, 1) both;
+}
+
+@keyframes state-overlay-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes victory-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.94);
+    box-shadow: 0 0 0 rgba(235, 191, 83, 0);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    box-shadow: 0 18px 55px rgba(20, 13, 7, 0.45), 0 0 24px rgba(235, 191, 83, 0.38);
+  }
+}
+
 .state-screen .section-kicker {
   margin: 0 0 8px;
   color: #8a642c;
@@ -1205,6 +1316,10 @@ footer {
     flex-direction: column;
   }
 
+  .sound-volume-control {
+    width: 100%;
+  }
+
   .game-controls {
     flex-direction: column;
   }
@@ -1213,7 +1328,12 @@ footer {
 @media (prefers-reduced-motion: reduce) {
   .resource-hud[data-ink-warning="true"],
   .ink-warning,
-  .manuscript-page[data-ink-warning="true"] .marginalia {
+  .manuscript-page[data-ink-warning="true"] .marginalia,
+  .activation-lamp[data-active="true"],
+  .activation-button.is-active,
+  .hud-target-status[data-outcome="aligned"],
+  .game-state-overlay:not([hidden]),
+  .game-state-overlay[data-state="WON"] .state-card {
     animation: none;
   }
 
