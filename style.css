@@ -434,6 +434,12 @@ button:disabled:hover {
   border: 1px solid rgba(121, 85, 47, 0.44);
   background: linear-gradient(135deg, rgba(247, 237, 208, 0.92), rgba(226, 205, 158, 0.84));
   box-shadow: inset 0 0 0 3px rgba(255, 248, 224, 0.42);
+  transition: border-color 350ms ease, box-shadow 350ms ease;
+}
+
+.resource-hud[data-ink-warning="true"] {
+  border-color: #a94735;
+  animation: low-ink-pulse 1.4s ease-in-out infinite;
 }
 
 .resource-card {
@@ -499,6 +505,62 @@ button:disabled:hover {
 
 .ink-meter::-moz-progress-bar {
   background: linear-gradient(90deg, #536d3b, #94a656);
+}
+
+.resource-hud[data-ink-warning="true"] .ink-meter::-webkit-progress-value {
+  background: linear-gradient(90deg, #a23a2b, #d77a43);
+}
+
+.resource-hud[data-ink-warning="true"] .ink-meter::-moz-progress-bar {
+  background: linear-gradient(90deg, #a23a2b, #d77a43);
+}
+
+.resource-card .ink-warning {
+  color: #96382b;
+  font-size: 0.76rem;
+  font-weight: bold;
+  animation: low-ink-pulse 1.4s ease-in-out infinite;
+}
+
+.manuscript-page {
+  transition: border-color 400ms ease, box-shadow 400ms ease;
+}
+
+.manuscript-page .marginalia {
+  opacity: var(--marginalia-ink-opacity, 1);
+  transition: opacity 450ms ease, filter 350ms ease;
+}
+
+.manuscript-page[data-ink-warning="true"] {
+  border-color: #a94735;
+  box-shadow:
+    inset 0 0 0 4px rgba(255, 245, 214, 0.68),
+    inset 0 0 38px rgba(137, 95, 42, 0.18),
+    0 0 12px rgba(169, 71, 53, 0.34);
+}
+
+.manuscript-page[data-ink-warning="true"] .marginalia {
+  animation: marginalia-warning-glow 1.4s ease-in-out infinite;
+}
+
+@keyframes low-ink-pulse {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 0 rgba(169, 71, 53, 0));
+  }
+  50% {
+    filter: drop-shadow(0 0 7px rgba(169, 71, 53, 0.5));
+  }
+}
+
+@keyframes marginalia-warning-glow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 0 rgba(169, 71, 53, 0));
+  }
+  50% {
+    filter: drop-shadow(0 0 5px rgba(169, 71, 53, 0.62));
+  }
 }
 
 .activation-counter-card p {
@@ -883,5 +945,19 @@ footer {
 
   .game-controls {
     flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resource-hud[data-ink-warning="true"],
+  .ink-warning,
+  .manuscript-page[data-ink-warning="true"] .marginalia {
+    animation: none;
+  }
+
+  .manuscript-page,
+  .manuscript-page .marginalia,
+  .resource-hud {
+    transition: none;
   }
 }

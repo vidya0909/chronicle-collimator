@@ -1,6 +1,8 @@
 # Parchment-Seal Collimator
 
-Phase 10 adds per-level resource management to the Canvas environment. Seal Energy is spent on each valid activation and restored after a successful target alignment. Ink Integrity drains only while playing; reaching zero ends the run. The HUD also tracks all valid activations. Level 2 has independently adjustable left- and right-lane collimators.
+Phase 11 connects Ink Integrity to the manuscript marginalia: decorative ink fades smoothly as integrity drains, with a pulsing visual and text warning at or below 25%. Ink drains only while playing; reaching zero ends the run, and restarting restores the ink and margin decorations. The HUD displays the remaining percentage.
+
+Phase 10 resource management is retained. Seal Energy is spent on each valid activation and restored after a successful target alignment. The HUD tracks valid activations. Level 2 has independently adjustable left- and right-lane collimators.
 
 Resource tuning lives in `resourceConfigs` in `script.js`. Level 1 starts with 5 Seal Energy charges and drains 0.1 Ink Integrity points per second; Level 2 starts with 6 charges and drains 0.15 points per second. Each activation costs 1 charge, and each target alignment restores 1 charge, up to that level's maximum.
 

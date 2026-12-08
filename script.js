@@ -21,11 +21,13 @@ const phaseOneCanvas = document.querySelector("#phase-one-canvas");
 const pauseButton = document.querySelector("#pause-button");
 const restartButton = document.querySelector("#restart-button");
 const gameStateStatus = document.querySelector("#game-state-status");
+const resourceHud = document.querySelector(".resource-hud");
 const sealEnergyMeter = document.querySelector("#seal-energy-meter");
 const sealEnergyValue = document.querySelector("#seal-energy-value");
 const sealEnergyMaximum = document.querySelector("#seal-energy-maximum");
 const inkIntegrityMeter = document.querySelector("#ink-integrity-meter");
 const inkIntegrityValue = document.querySelector("#ink-integrity-value");
+const inkWarning = document.querySelector("#ink-warning");
 const activationCounterValue = document.querySelector("#activation-counter-value");
 const laneSelector = document.querySelector("#lane-selector");
 const laneSelectButtons = document.querySelectorAll("[data-select-lane]");
@@ -70,6 +72,7 @@ const raysPerLane = 3;
 const raySpeed = 0.46;
 const beamHalfSpread = 1.25;
 const beamRayRadius = 1;
+const inkWarningThreshold = 25;
 const targetConfigs = {
   1: [
     { laneIndex: 0, label: "I", x: 0.88, y: 0.65, halfWidth: 0.04, halfHeight: 0.055, approachRange: 0.18 }
@@ -136,6 +139,9 @@ function resetResources() {
 function updateResourceHud() {
   const config = resourceConfigs[currentLevel];
   const inkText = resources.inkIntegrity.toFixed(2);
+  const inkOpacity = Math.max(0, Math.min(1, resources.inkIntegrity / 100));
+  const isInkWarning = resources.inkIntegrity > 0 &&
+    resources.inkIntegrity <= inkWarningThreshold;
 
   sealEnergyMeter.max = config.maxSealEnergy;
   sealEnergyMeter.value = resources.sealEnergy;
@@ -145,6 +151,10 @@ function updateResourceHud() {
   inkIntegrityMeter.value = resources.inkIntegrity;
   inkIntegrityMeter.textContent = `${inkText}%`;
   inkIntegrityValue.textContent = inkText;
+  inkWarning.hidden = !isInkWarning;
+  resourceHud.dataset.inkWarning = String(isInkWarning);
+  manuscriptEnvironment.dataset.inkWarning = String(isInkWarning);
+  manuscriptEnvironment.style.setProperty("--marginalia-ink-opacity", inkOpacity.toFixed(3));
   activationCounterValue.textContent = String(resources.activationCount);
 }
 

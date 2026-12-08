@@ -77,7 +77,7 @@
         <div class="panel-heading">
           <p class="section-kicker">Illuminated folio</p>
           <h2 id="environment-heading">Level Environment</h2>
-          <p class="panel-copy">Spend Seal Energy to activate; successful alignment restores energy. Ink Integrity drains while playing, and zero ends the run.</p>
+          <p class="panel-copy">Spend Seal Energy to activate; successful alignment restores energy. As Ink Integrity drains, manuscript marginalia fades and warns at low levels.</p>
         </div>
         <div class="resource-hud" role="group" aria-label="Game resources">
           <div class="resource-card">
@@ -88,7 +88,10 @@
           <div class="resource-card">
             <label for="ink-integrity-meter">Ink Integrity</label>
             <progress id="ink-integrity-meter" class="resource-meter ink-meter" max="100" value="100">100%</progress>
-            <p><span id="ink-integrity-value">100.0</span>%</p>
+            <p><span id="ink-integrity-value">100.00</span>%</p>
+            <p id="ink-warning" class="ink-warning" role="status" aria-live="polite" hidden>
+              Warning: manuscript ink is low.
+            </p>
           </div>
           <div class="resource-card activation-counter-card">
             <span>Activation Counter</span>
@@ -190,7 +193,7 @@
           <li><kbd>Space</kbd>: activate or deactivate the selected collimator.</li>
           <li><kbd>P</kbd>: pause or resume. <kbd>R</kbd>: restart the current level.</li>
           <li>Mouse: click a lane to select it, the device to activate it, or the page to reposition it.</li>
-          <li>Watch Seal Energy and Ink Integrity in the HUD; successful alignments restore a charge.</li>
+          <li>Watch the HUD and fading manuscript marginalia; low ink warns, and zero causes Game Over.</li>
         </ul>
         <div class="panel-actions">
           <button class="secondary-button" type="button" data-panel-target="menu-panel">Back to Main Menu</button>
@@ -235,7 +238,7 @@
         </div>
       </section>
 
-      <footer>Phase 10 resource management · Scoring not implemented</footer>
+      <footer>Phase 11 fading marginalia ink · Scoring not implemented</footer>
     </main>
   </body>
 </html>
