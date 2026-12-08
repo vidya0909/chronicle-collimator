@@ -6,6 +6,8 @@ Phase 10 resource management is retained. Seal Energy is spent on each valid act
 
 Resource tuning lives in `resourceConfigs` in `script.js`. Level 1 starts with 5 Seal Energy charges and drains 0.1 Ink Integrity points per second; Level 2 starts with 6 charges and drains 0.15 points per second. Each activation costs 1 charge, and each target alignment restores 1 charge, up to that level's maximum.
 
+Phase 12 adds vertical target conveyors. Level 1 moves downward; Level 2's left target moves upward while its right target moves downward. Conveyor directions, travel limits, and normalized speeds are set per lane in `conveyorConfigs` in `script.js` (default speed: 0.035 normalized lane units per second). The moving targets use the existing beam-aperture collision check. Automatic conveyor reversal is not implemented in this phase.
+
 ## Run with VS Code Live Server
 
 1. Open this project folder in VS Code.

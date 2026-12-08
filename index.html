@@ -77,7 +77,7 @@
         <div class="panel-heading">
           <p class="section-kicker">Illuminated folio</p>
           <h2 id="environment-heading">Level Environment</h2>
-          <p class="panel-copy">Spend Seal Energy to activate; successful alignment restores energy. As Ink Integrity drains, manuscript marginalia fades and warns at low levels.</p>
+          <p class="panel-copy">Track moving target apertures on the marked conveyors. Spend Seal Energy to activate; fading marginalia warns as Ink Integrity runs low.</p>
         </div>
         <div class="resource-hud" role="group" aria-label="Game resources">
           <div class="resource-card">
@@ -135,7 +135,7 @@
           <p class="folio-colophon">SIGILLUM · CUSTODIA · MEMORIA</p>
         </div>
         <p id="canvas-description" class="visually-hidden">
-          The canvas shows parallel golden rays, an adjustable collimator, and visible target apertures. Level 2 has separately controlled left and right lanes. Click a lane to select it, click the device to activate it, or click the page to reposition it.
+          The canvas shows parallel golden rays, an adjustable collimator, moving target apertures, and vertical conveyor tracks with direction arrows. The Level 1 target moves down; in Level 2, the left target moves up and the right target moves down. Click a lane to select it, click the device to activate it, or click the page to reposition it.
         </p>
         <div class="mechanism-panel">
           <div id="lane-selector" class="lane-selector" role="group" aria-label="Select Level 2 lane" hidden>
@@ -194,6 +194,7 @@
           <li><kbd>P</kbd>: pause or resume. <kbd>R</kbd>: restart the current level.</li>
           <li>Mouse: click a lane to select it, the device to activate it, or the page to reposition it.</li>
           <li>Watch the HUD and fading manuscript marginalia; low ink warns, and zero causes Game Over.</li>
+          <li>Follow the conveyor arrows: target apertures move along their marked lanes.</li>
         </ul>
         <div class="panel-actions">
           <button class="secondary-button" type="button" data-panel-target="menu-panel">Back to Main Menu</button>
@@ -238,7 +239,7 @@
         </div>
       </section>
 
-      <footer>Phase 11 fading marginalia ink · Scoring not implemented</footer>
+      <footer>Phase 12 conveyor movement · Reversal mechanic not implemented</footer>
     </main>
   </body>
 </html>

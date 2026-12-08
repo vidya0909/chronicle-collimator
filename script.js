@@ -82,6 +82,15 @@ const targetConfigs = {
     { laneIndex: 1, label: "B", x: 0.88, y: 0.65, halfWidth: 0.04, halfHeight: 0.055, approachRange: 0.18 }
   ]
 };
+const conveyorConfigs = {
+  1: [
+    { laneIndex: 0, direction: 1, speed: 0.035, minY: 0.46, maxY: 0.82 }
+  ],
+  2: [
+    { laneIndex: 0, direction: -1, speed: 0.035, minY: 0.46, maxY: 0.82 },
+    { laneIndex: 1, direction: 1, speed: 0.035, minY: 0.46, maxY: 0.82 }
+  ]
+};
 const resourceConfigs = {
   1: {
     maxSealEnergy: 5,
@@ -116,6 +125,16 @@ function createCollimator() {
 
 function getLaneCount() {
   return currentLevel === 2 ? 2 : 1;
+}
+
+function getConveyorConfig(laneIndex) {
+  const conveyor = conveyorConfigs[currentLevel].find(
+    (laneConveyor) => laneConveyor.laneIndex === laneIndex
+  );
+  if (!conveyor) {
+    throw new RangeError(`Missing conveyor configuration for lane ${laneIndex}`);
+  }
+  return conveyor;
 }
 
 function createResources(level) {
@@ -444,8 +463,27 @@ function createTargets(level) {
     reached: false,
     failed: false,
     attempts: 0,
+    conveyorOffset: 0,
     effectRemaining: 0
   }));
+}
+
+function updateConveyors(deltaSeconds) {
+  const beltTickSpacing = 18;
+
+  targets.forEach((target) => {
+    const conveyor = getConveyorConfig(target.laneIndex);
+    const travelRange = conveyor.maxY - conveyor.minY;
+    const traveledY =
+      target.y - conveyor.minY + conveyor.direction * conveyor.speed * deltaSeconds;
+    target.y = conveyor.minY + ((traveledY % travelRange) + travelRange) % travelRange;
+
+    const laneHeight = canvasHeight - 38 - 16;
+    const nextOffset =
+      target.conveyorOffset +
+      conveyor.direction * conveyor.speed * laneHeight * deltaSeconds * 1.5;
+    target.conveyorOffset = nextOffset % beltTickSpacing;
+  });
 }
 
 function getTargetGeometry(target) {
@@ -750,6 +788,72 @@ function handleCanvasClick(event) {
       ? `Repositioned ${currentLevel === 2 ? `${laneIndex === 0 ? "left" : "right"} lane ` : ""}collimator.`
       : "The collimator is already at that position limit."
   );
+}
+
+function drawConveyorLane(target) {
+  const geometry = getTargetGeometry(target);
+  const conveyor = getConveyorConfig(target.laneIndex);
+  const trackTop = geometry.laneTop + conveyor.minY * geometry.laneHeight;
+  const trackBottom = geometry.laneTop + conveyor.maxY * geometry.laneHeight;
+  const trackWidth = Math.max(20, Math.min(34, geometry.laneWidth * 0.1));
+  const railLeft = geometry.centerX - trackWidth / 2;
+  const railRight = geometry.centerX + trackWidth / 2;
+  const tickSpacing = 18;
+
+  context.save();
+  context.fillStyle = "rgba(139, 103, 53, 0.12)";
+  context.fillRect(railLeft, trackTop, trackWidth, trackBottom - trackTop);
+  context.strokeStyle = "rgba(117, 81, 39, 0.75)";
+  context.lineWidth = 1.5;
+  context.beginPath();
+  context.moveTo(railLeft, trackTop);
+  context.lineTo(railLeft, trackBottom);
+  context.moveTo(railRight, trackTop);
+  context.lineTo(railRight, trackBottom);
+  context.stroke();
+
+  context.strokeStyle = "rgba(156, 114, 52, 0.66)";
+  context.lineWidth = 1;
+  for (
+    let tickY = trackTop + target.conveyorOffset;
+    tickY <= trackBottom;
+    tickY += tickSpacing
+  ) {
+    if (tickY < trackTop) {
+      continue;
+    }
+    context.beginPath();
+    context.moveTo(railLeft + 3, tickY);
+    context.lineTo(railRight - 3, tickY);
+    context.stroke();
+  }
+
+  context.fillStyle = "#936d31";
+  [0.2, 0.5, 0.8].forEach((progress) => {
+    const arrowY = trackTop + (trackBottom - trackTop) * progress;
+    context.beginPath();
+    if (conveyor.direction > 0) {
+      context.moveTo(geometry.centerX, arrowY + 5);
+      context.lineTo(geometry.centerX - 4, arrowY - 2);
+      context.lineTo(geometry.centerX + 4, arrowY - 2);
+    } else {
+      context.moveTo(geometry.centerX, arrowY - 5);
+      context.lineTo(geometry.centerX - 4, arrowY + 2);
+      context.lineTo(geometry.centerX + 4, arrowY + 2);
+    }
+    context.closePath();
+    context.fill();
+  });
+
+  context.fillStyle = "#694a23";
+  context.font = "bold 10px Georgia, serif";
+  context.textAlign = "center";
+  context.fillText(
+    conveyor.direction > 0 ? "BELT DOWN" : "BELT UP",
+    geometry.centerX,
+    trackTop - 5
+  );
+  context.restore();
 }
 
 function drawRays(laneIndex, laneLeft, laneRight, centerY, frontX, backX, raySpread, rayStart, target) {
@@ -1069,6 +1173,7 @@ function update(deltaSeconds) {
     }
 
     updateCollimator(deltaSeconds);
+    updateConveyors(deltaSeconds);
     updateRays(deltaSeconds);
     updateTargets(deltaSeconds);
   }
@@ -1107,6 +1212,10 @@ function draw() {
   drawGear(canvasWidth - 25, canvasHeight - 25, 10);
   drawMechanismSocket(25, canvasHeight / 2);
   drawMechanismSocket(canvasWidth - 25, canvasHeight / 2);
+
+  targets.forEach((target) => {
+    drawConveyorLane(target);
+  });
 
   context.beginPath();
   context.arc(canvasWidth / 2, 25, 3 + Math.sin(animationTime) * 0.7, 0, Math.PI * 2);
