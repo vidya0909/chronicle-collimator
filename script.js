@@ -30,6 +30,7 @@ const inkIntegrityValue = document.querySelector("#ink-integrity-value");
 const inkWarning = document.querySelector("#ink-warning");
 const activationCounterValue = document.querySelector("#activation-counter-value");
 const tutorialGuide = document.querySelector("#tutorial-guide");
+const levelTwoGuide = document.querySelector("#level-two-guide");
 const scoreValue = document.querySelector("#score-value");
 const bestScoreValue = document.querySelector("#best-score-value");
 const bestScoreLabel = document.querySelector("#best-score-label");
@@ -86,8 +87,8 @@ const targetConfigs = {
     { laneIndex: 0, label: "I", x: 0.88, y: 0.65, halfWidth: 0.04, halfHeight: 0.055, approachRange: 0.18 }
   ],
   2: [
-    { laneIndex: 0, label: "A", x: 0.88, y: 0.65, halfWidth: 0.04, halfHeight: 0.055, approachRange: 0.18 },
-    { laneIndex: 1, label: "B", x: 0.88, y: 0.65, halfWidth: 0.04, halfHeight: 0.055, approachRange: 0.18 }
+    { laneIndex: 0, label: "A", x: 0.9, y: 0.73, halfWidth: 0.032, halfHeight: 0.03, approachRange: 0.12 },
+    { laneIndex: 1, label: "B", x: 0.9, y: 0.55, halfWidth: 0.032, halfHeight: 0.03, approachRange: 0.12 }
   ]
 };
 const conveyorConfigs = {
@@ -451,6 +452,7 @@ function showPanel(panelId) {
   if (panelId === "environment-panel") {
     currentLevel = Number(manuscriptEnvironment.dataset.level);
     tutorialGuide.hidden = currentLevel !== 1;
+    levelTwoGuide.hidden = currentLevel !== 2;
     selectLane(Math.min(selectedLaneIndex, getLaneCount() - 1), false);
     setGameState(GAME_STATES.PLAYING);
     resizeCanvas();
@@ -1406,11 +1408,14 @@ function drawStateOverlay() {
 }
 
 function update(deltaSeconds) {
+  if (gameState !== GAME_STATES.PAUSED) {
+    reversalFlashRemaining = Math.max(0, reversalFlashRemaining - deltaSeconds);
+  }
+
   if (gameState === GAME_STATES.PLAYING) {
     const config = resourceConfigs[currentLevel];
     animationTime = (animationTime + deltaSeconds) % (Math.PI * 2);
     levelElapsedSeconds += deltaSeconds;
-    reversalFlashRemaining = Math.max(0, reversalFlashRemaining - deltaSeconds);
     resources.inkIntegrity = Math.max(
       0,
       resources.inkIntegrity - config.inkDrainPerSecond * deltaSeconds
@@ -1563,9 +1568,10 @@ levelCards.forEach((card) => {
     const isLevelTwo = level === "2";
     manuscriptEnvironment.dataset.level = level;
     environmentHeading.textContent = isLevelTwo
-      ? "Level 2 Environment"
+      ? "Level 2: Complex Dual-Target Challenge"
       : "Level 1: Controlled Tutorial Room";
     tutorialGuide.hidden = isLevelTwo;
+    levelTwoGuide.hidden = !isLevelTwo;
     folioKicker.textContent = isLevelTwo ? "Folio II" : "Folio I";
     folioTitle.textContent = card.querySelector(".level-caption").textContent;
     currentLevel = Number(level);
