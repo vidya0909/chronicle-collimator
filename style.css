@@ -558,6 +558,16 @@ canvas {
   text-align: center;
 }
 
+.target-readout[data-outcome="aligned"] {
+  color: #416537;
+  font-weight: bold;
+}
+
+.target-readout[data-outcome="failed"] {
+  color: #8e342b;
+  font-weight: bold;
+}
+
 .control-feedback {
   flex-basis: 100%;
   padding: 6px 10px;

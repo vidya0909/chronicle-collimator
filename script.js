@@ -62,6 +62,8 @@ const collimatorMinimum = 0.18;
 const collimatorMaximum = 0.82;
 const raysPerLane = 3;
 const raySpeed = 0.46;
+const beamHalfSpread = 1.25;
+const beamRayRadius = 1;
 const targetConfigs = {
   1: [
     { laneIndex: 0, label: "I", x: 0.88, y: 0.65, halfWidth: 0.04, halfHeight: 0.055, approachRange: 0.18 }
@@ -356,12 +358,14 @@ function createTargets(level) {
     ...config,
     approaching: false,
     reached: false,
+    failed: false,
+    attempts: 0,
     effectRemaining: 0
   }));
 }
 
 function getTargetGeometry(target) {
-  const laneCount = currentLevel === 2 ? 2 : 1;
+  const laneCount = getLaneCount();
   const laneWidth = canvasWidth / laneCount;
   const laneLeft = target.laneIndex * laneWidth;
   const laneTop = 38;
@@ -380,33 +384,117 @@ function getTargetGeometry(target) {
   };
 }
 
-function canRayReachTarget(target, geometry) {
+function getTargetApertureRadius(geometry) {
+  const targetRadius = Math.max(6, Math.min(16, geometry.laneWidth * 0.055));
+  return Math.max(4, Math.min(targetRadius * 0.62, geometry.halfHeight * 0.55));
+}
+
+function createBeamRay(originX, originY, directionX, directionY, maximumDistance) {
+  const magnitude = Math.hypot(directionX, directionY);
+  if (!magnitude || maximumDistance <= 0) {
+    return null;
+  }
+
+  return {
+    originX,
+    originY,
+    directionX: directionX / magnitude,
+    directionY: directionY / magnitude,
+    maximumDistance
+  };
+}
+
+function doesRayPassThroughAperture(ray, aperture) {
+  if (!ray || ray.directionX <= 0) {
+    return false;
+  }
+
+  const distanceToAperture = (aperture.x - ray.originX) / ray.directionX;
+  const usableRadius = aperture.radius - beamRayRadius;
+  if (
+    usableRadius <= 0 ||
+    distanceToAperture <= 0 ||
+    distanceToAperture > ray.maximumDistance
+  ) {
+    return false;
+  }
+
+  const intersectionY = ray.originY + ray.directionY * distanceToAperture;
+  const offsetY = intersectionY - aperture.y;
+  return offsetY * offsetY <= usableRadius * usableRadius;
+}
+
+function getBeamRaysForTarget(target, geometry) {
   const collimator = getCollimator(target.laneIndex);
   const deviceWidth = Math.max(28, Math.min(42, geometry.laneWidth * 0.14));
-  const deviceRight = geometry.laneLeft + collimator.x * geometry.laneWidth + deviceWidth / 2;
-  const targetLeft = geometry.centerX - geometry.halfWidth;
-  const rayEnd = geometry.laneRight - 10;
+  const deviceExitX = geometry.laneLeft + collimator.x * geometry.laneWidth + deviceWidth / 2;
+  const beamCenterY = geometry.laneTop + collimator.y * geometry.laneHeight;
+  const rayEndX = geometry.laneRight - 10;
+  const maximumDistance = rayEndX - deviceExitX;
+  if (maximumDistance <= 0) {
+    return [];
+  }
 
-  return deviceRight <= targetLeft && geometry.centerX <= rayEnd;
+  return [-1, 0, 1].map((rayOffset) =>
+    createBeamRay(
+      deviceExitX,
+      beamCenterY + rayOffset * beamHalfSpread,
+      1,
+      0,
+      maximumDistance
+    )
+  );
+}
+
+function detectBeamAlignment(target) {
+  const geometry = getTargetGeometry(target);
+  const aperture = {
+    x: geometry.centerX,
+    y: geometry.centerY,
+    radius: getTargetApertureRadius(geometry)
+  };
+  const beamRays = getBeamRaysForTarget(target, geometry);
+  const raysPassed = beamRays.length === raysPerLane
+    ? beamRays.filter((ray) => doesRayPassThroughAperture(ray, aperture)).length
+    : 0;
+
+  return {
+    aligned: raysPassed === raysPerLane,
+    raysPassed,
+    raysChecked: beamRays.length
+  };
 }
 
 function updateTargetStatus() {
   const reachedCount = targets.filter((target) => target.reached).length;
   const approachingCount = targets.filter((target) => target.approaching).length;
+  const selectedTarget = targets.find((target) => target.laneIndex === selectedLaneIndex);
   let message = "Activate the collimator and guide the ray into a target aperture.";
 
   if (reachedCount === targets.length) {
     message = targets.length === 1
-      ? "Level 1 target aperture aligned!"
-      : "Both target apertures aligned!";
+      ? "Successful alignment! All parallel rays passed through the aperture."
+      : "Successful alignment! Both lanes passed through their apertures.";
+  } else if (selectedTarget && selectedTarget.reached) {
+    message = `Lane ${selectedTarget.label} aligned: all parallel rays passed through the aperture.`;
+  } else if (selectedTarget && selectedTarget.failed) {
+    message = `Alignment failed: ${selectedTarget.attempts} attempt${selectedTarget.attempts === 1 ? "" : "s"}. Adjust and retry.`;
   } else if (reachedCount > 0) {
-    message = `${reachedCount} target aperture aligned.`;
+    message = `${reachedCount} of ${targets.length} target aperture${targets.length === 1 ? "" : "s"} aligned.`;
   } else if (approachingCount > 0) {
-    message = "A ray is approaching an aperture. Fine-tune the alignment.";
+    message = "Beam is near the aperture. Fine-tune so every ray passes through.";
   } else if (targets.some((target) => getCollimator(target.laneIndex).active)) {
-    message = "Move the active ray toward a target aperture.";
+    message = "Beam missed the aperture. Adjust the alignment and retry.";
   }
 
+  const selectedOutcome = selectedTarget && selectedTarget.reached
+    ? "aligned"
+    : selectedTarget && selectedTarget.failed
+      ? "failed"
+      : selectedTarget && selectedTarget.approaching
+        ? "approaching"
+        : "idle";
+  targetStatus.dataset.outcome = selectedOutcome;
   if (targetStatus.textContent !== message) {
     targetStatus.textContent = message;
   }
@@ -416,21 +504,23 @@ function updateTargets(deltaSeconds) {
   targets.forEach((target) => {
     const collimator = getCollimator(target.laneIndex);
     const geometry = getTargetGeometry(target);
-    const canReach = canRayReachTarget(target, geometry);
+    const alignment = detectBeamAlignment(target);
     const beamY = geometry.laneTop + collimator.y * geometry.laneHeight;
     const verticalError = Math.abs(geometry.centerY - beamY);
-    const reached = collimator.active && canReach && verticalError <= geometry.halfHeight;
+    const reached = collimator.active && alignment.aligned;
     const approaching =
       collimator.active &&
-      canReach &&
       !reached &&
       verticalError <= target.approachRange * geometry.laneHeight;
 
     target.effectRemaining = Math.max(0, target.effectRemaining - deltaSeconds);
     if (reached && !target.reached) {
       target.effectRemaining = 1.15;
+      target.failed = false;
+    } else if (collimator.active && target.attempts > 0 && !reached) {
+      target.failed = true;
     }
-    target.reached = reached;
+    target.reached = target.reached || reached;
     target.approaching = approaching;
   });
 
@@ -466,11 +556,25 @@ function updateMechanismReadouts() {
 
 function setCollimatorActive(isActive, laneIndex = selectedLaneIndex) {
   const collimator = getCollimator(laneIndex);
+  const wasActive = collimator.active;
   collimator.active = isActive;
-  updateControlFeedback(
-    `${currentLevel === 2 ? `${laneIndex === 0 ? "Left" : "Right"} lane: ` : ""}` +
-    `collimator ${isActive ? "activated" : "deactivated"}.`
-  );
+  const target = targets.find((laneTarget) => laneTarget.laneIndex === laneIndex);
+  if (isActive && !wasActive && target && !target.reached) {
+    target.attempts += 1;
+    const alignment = detectBeamAlignment(target);
+    target.failed = !alignment.aligned;
+    updateControlFeedback(
+      `${currentLevel === 2 ? `${laneIndex === 0 ? "Left" : "Right"} lane: ` : ""}` +
+      (alignment.aligned
+        ? "successful alignment - every ray passed through the aperture."
+        : `alignment failed - ${alignment.raysPassed} of ${alignment.raysChecked} rays passed. Adjust and retry.`)
+    );
+  } else {
+    updateControlFeedback(
+      `${currentLevel === 2 ? `${laneIndex === 0 ? "Left" : "Right"} lane: ` : ""}` +
+      `collimator ${isActive ? "activated" : "deactivated"}.`
+    );
+  }
   updateMechanismReadouts();
   updateTargets(0);
   draw();
@@ -571,12 +675,10 @@ function drawRays(laneIndex, laneLeft, laneRight, centerY, frontX, backX, raySpr
     context.lineWidth = 1;
     context.strokeStyle = "rgba(210, 163, 63, 0.9)";
     context.beginPath();
-    context.moveTo(frontX, centerY - raySpread);
-    context.lineTo(backX, centerY - 2);
-    context.moveTo(frontX, centerY);
-    context.lineTo(backX, centerY);
-    context.moveTo(frontX, centerY + raySpread);
-    context.lineTo(backX, centerY + 2);
+    [-1, 0, 1].forEach((rayOffset) => {
+      context.moveTo(frontX, centerY + rayOffset * raySpread);
+      context.lineTo(backX, centerY + rayOffset * beamHalfSpread);
+    });
     context.stroke();
 
     context.lineWidth = 3;
@@ -584,8 +686,10 @@ function drawRays(laneIndex, laneLeft, laneRight, centerY, frontX, backX, raySpr
     context.shadowColor = "rgba(239, 185, 65, 0.95)";
     context.shadowBlur = 10;
     context.beginPath();
-    context.moveTo(backX, centerY);
-    context.lineTo(targetX, centerY);
+    [-1, 0, 1].forEach((rayOffset) => {
+      context.moveTo(backX, centerY + rayOffset * beamHalfSpread);
+      context.lineTo(targetX, centerY + rayOffset * beamHalfSpread);
+    });
     context.stroke();
   }
 
@@ -600,10 +704,12 @@ function drawRays(laneIndex, laneLeft, laneRight, centerY, frontX, backX, raySpr
     } else if (remainingDistance <= incomingLength + focusingLength) {
       const focusProgress = (remainingDistance - incomingLength) / focusingLength;
       particleX = frontX + focusProgress * focusingLength;
-      particleY = centerY + ray.offset * raySpread * (1 - focusProgress);
+      const currentSpread =
+        raySpread * (1 - focusProgress) + beamHalfSpread * focusProgress;
+      particleY = centerY + ray.offset * currentSpread;
     } else {
       particleX = backX + remainingDistance - incomingLength - focusingLength;
-      particleY = centerY;
+      particleY = centerY + ray.offset * beamHalfSpread;
     }
 
     context.beginPath();
@@ -617,7 +723,8 @@ function drawRays(laneIndex, laneLeft, laneRight, centerY, frontX, backX, raySpr
 function drawTarget(target) {
   const geometry = getTargetGeometry(target);
   const radius = Math.max(6, Math.min(16, geometry.laneWidth * 0.055));
-  const isLit = target.approaching || target.reached;
+  const apertureRadius = getTargetApertureRadius(geometry);
+  const isLit = target.approaching || target.reached || target.failed;
 
   context.save();
   if (target.effectRemaining > 0) {
@@ -650,6 +757,23 @@ function drawTarget(target) {
     }
   }
 
+  if (target.failed && !target.reached) {
+    context.globalAlpha = 0.88;
+    context.strokeStyle = "#a33b2d";
+    context.lineWidth = 2;
+    context.setLineDash([3, 2]);
+    context.beginPath();
+    context.arc(geometry.centerX, geometry.centerY, radius + 5, 0, Math.PI * 2);
+    context.stroke();
+    context.setLineDash([]);
+    context.beginPath();
+    context.moveTo(geometry.centerX - 3, geometry.centerY - 3);
+    context.lineTo(geometry.centerX + 3, geometry.centerY + 3);
+    context.moveTo(geometry.centerX + 3, geometry.centerY - 3);
+    context.lineTo(geometry.centerX - 3, geometry.centerY + 3);
+    context.stroke();
+  }
+
   context.globalAlpha = 1;
   const plateWidth = radius * 2.8;
   const plateHeight = radius * 3.4;
@@ -666,9 +790,11 @@ function drawTarget(target) {
   context.strokeRect(plateLeft, plateTop, plateWidth, plateHeight);
 
   if (isLit) {
-    context.shadowColor = target.reached
-      ? "rgba(255, 214, 91, 0.95)"
-      : "rgba(229, 174, 62, 0.78)";
+    context.shadowColor = target.failed && !target.reached
+      ? "rgba(163, 59, 45, 0.88)"
+      : target.reached
+        ? "rgba(255, 214, 91, 0.95)"
+        : "rgba(229, 174, 62, 0.78)";
     context.shadowBlur = target.reached ? 13 : 8;
   }
   drawGear(geometry.centerX, geometry.centerY, radius);
@@ -677,6 +803,8 @@ function drawTarget(target) {
   context.setLineDash(target.reached ? [] : [3, 3]);
   context.strokeStyle = target.reached
     ? "#f8d76e"
+    : target.failed
+      ? "#a33b2d"
     : target.approaching
       ? "#d9a640"
       : "rgba(104, 75, 38, 0.62)";
@@ -694,7 +822,6 @@ function drawTarget(target) {
   context.stroke();
   context.setLineDash([]);
 
-  const apertureRadius = Math.max(4, Math.min(radius * 0.62, geometry.halfHeight * 0.55));
   context.beginPath();
   context.arc(geometry.centerX, geometry.centerY, apertureRadius, 0, Math.PI * 2);
   context.fillStyle = target.reached ? "#f6d26a" : "#392717";
