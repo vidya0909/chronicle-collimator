@@ -70,6 +70,8 @@ const startButton = document.querySelector("#start-button");
 const phaseOneStatus = document.querySelector("#game-status");
 const context = canvas.getContext("2d");
 const phaseOneContext = phaseOneCanvas.getContext("2d");
+const backgroundCanvas = document.createElement("canvas");
+const backgroundContext = backgroundCanvas.getContext("2d");
 
 const collimatorsByLevel = {
   1: [createCollimator()],
@@ -758,12 +760,13 @@ function resizeCanvas() {
   canvas.width = Math.round(width * pixelRatio);
   canvas.height = Math.round(height * pixelRatio);
   context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  cacheStaticBackground();
   draw();
 }
 
-function drawGear(centerX, centerY, radius) {
+function drawGear(centerX, centerY, radius, drawingContext = context) {
   const teeth = 12;
-  context.beginPath();
+  drawingContext.beginPath();
 
   for (let point = 0; point < teeth * 4; point += 1) {
     const angle = (point / (teeth * 4)) * Math.PI * 2;
@@ -772,42 +775,83 @@ function drawGear(centerX, centerY, radius) {
     const y = centerY + Math.sin(angle) * radiusAtPoint;
 
     if (point === 0) {
-      context.moveTo(x, y);
+      drawingContext.moveTo(x, y);
     } else {
-      context.lineTo(x, y);
+      drawingContext.lineTo(x, y);
     }
   }
 
-  context.closePath();
-  context.fillStyle = "#c29a4f";
-  context.strokeStyle = "#78572b";
-  context.lineWidth = 1;
-  context.fill();
-  context.stroke();
-  context.beginPath();
-  context.arc(centerX, centerY, radius * 0.48, 0, Math.PI * 2);
-  context.fillStyle = "#ead8ad";
-  context.fill();
-  context.stroke();
-  context.beginPath();
-  context.arc(centerX, centerY, radius * 0.16, 0, Math.PI * 2);
-  context.fillStyle = "#8b642e";
-  context.fill();
+  drawingContext.closePath();
+  drawingContext.fillStyle = "#c29a4f";
+  drawingContext.strokeStyle = "#78572b";
+  drawingContext.lineWidth = 1;
+  drawingContext.fill();
+  drawingContext.stroke();
+  drawingContext.beginPath();
+  drawingContext.arc(centerX, centerY, radius * 0.48, 0, Math.PI * 2);
+  drawingContext.fillStyle = "#ead8ad";
+  drawingContext.fill();
+  drawingContext.stroke();
+  drawingContext.beginPath();
+  drawingContext.arc(centerX, centerY, radius * 0.16, 0, Math.PI * 2);
+  drawingContext.fillStyle = "#8b642e";
+  drawingContext.fill();
 }
 
-function drawMechanismSocket(centerX, centerY) {
-  context.beginPath();
-  context.arc(centerX, centerY, 12, 0, Math.PI * 2);
-  context.fillStyle = "rgba(186, 143, 63, 0.34)";
-  context.fill();
-  context.strokeStyle = "#98713a";
-  context.lineWidth = 1;
-  context.stroke();
-  context.beginPath();
-  context.arc(centerX, centerY, 5, 0, Math.PI * 2);
-  context.fillStyle = "#f3e7c7";
-  context.fill();
-  context.stroke();
+function drawMechanismSocket(centerX, centerY, drawingContext = context) {
+  drawingContext.beginPath();
+  drawingContext.arc(centerX, centerY, 12, 0, Math.PI * 2);
+  drawingContext.fillStyle = "rgba(186, 143, 63, 0.34)";
+  drawingContext.fill();
+  drawingContext.strokeStyle = "#98713a";
+  drawingContext.lineWidth = 1;
+  drawingContext.stroke();
+  drawingContext.beginPath();
+  drawingContext.arc(centerX, centerY, 5, 0, Math.PI * 2);
+  drawingContext.fillStyle = "#f3e7c7";
+  drawingContext.fill();
+  drawingContext.stroke();
+}
+
+function drawStaticBackground(drawingContext) {
+  const parchment = drawingContext.createLinearGradient(0, 0, canvasWidth, canvasHeight);
+  parchment.addColorStop(0, "#f3e7c7");
+  parchment.addColorStop(0.52, "#ead8ad");
+  parchment.addColorStop(1, "#e1c995");
+  drawingContext.fillStyle = parchment;
+  drawingContext.fillRect(0, 0, canvasWidth, canvasHeight);
+
+  drawingContext.strokeStyle = "#9c753a";
+  drawingContext.lineWidth = 2;
+  drawingContext.strokeRect(5, 5, canvasWidth - 10, canvasHeight - 10);
+  drawingContext.strokeStyle = "rgba(128, 92, 44, 0.48)";
+  drawingContext.lineWidth = 1;
+  drawingContext.strokeRect(10, 10, canvasWidth - 20, canvasHeight - 20);
+
+  drawingContext.fillStyle = "rgba(135, 95, 40, 0.12)";
+  for (let x = 20; x < canvasWidth - 20; x += 38) {
+    for (let y = 18; y < canvasHeight - 18; y += 42) {
+      drawingContext.fillRect(x + ((y / 42) % 2) * 9, y, 1, 1);
+    }
+  }
+
+  drawGear(25, 25, 10, drawingContext);
+  drawGear(canvasWidth - 25, 25, 10, drawingContext);
+  drawGear(25, canvasHeight - 25, 10, drawingContext);
+  drawGear(canvasWidth - 25, canvasHeight - 25, 10, drawingContext);
+  drawMechanismSocket(25, canvasHeight / 2, drawingContext);
+  drawMechanismSocket(canvasWidth - 25, canvasHeight / 2, drawingContext);
+}
+
+function cacheStaticBackground() {
+  if (!backgroundContext) {
+    return;
+  }
+
+  backgroundCanvas.width = canvas.width;
+  backgroundCanvas.height = canvas.height;
+  backgroundContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  drawStaticBackground(backgroundContext);
 }
 
 function drawLaneDivider() {
@@ -1739,33 +1783,15 @@ function draw() {
   }
 
   context.clearRect(0, 0, canvasWidth, canvasHeight);
-  const parchment = context.createLinearGradient(0, 0, canvasWidth, canvasHeight);
-  parchment.addColorStop(0, "#f3e7c7");
-  parchment.addColorStop(0.52, "#ead8ad");
-  parchment.addColorStop(1, "#e1c995");
-  context.fillStyle = parchment;
-  context.fillRect(0, 0, canvasWidth, canvasHeight);
-
-  context.strokeStyle = "#9c753a";
-  context.lineWidth = 2;
-  context.strokeRect(5, 5, canvasWidth - 10, canvasHeight - 10);
-  context.strokeStyle = "rgba(128, 92, 44, 0.48)";
-  context.lineWidth = 1;
-  context.strokeRect(10, 10, canvasWidth - 20, canvasHeight - 20);
-
-  context.fillStyle = "rgba(135, 95, 40, 0.12)";
-  for (let x = 20; x < canvasWidth - 20; x += 38) {
-    for (let y = 18; y < canvasHeight - 18; y += 42) {
-      context.fillRect(x + ((y / 42) % 2) * 9, y, 1, 1);
-    }
+  if (
+    backgroundContext &&
+    backgroundCanvas.width === canvas.width &&
+    backgroundCanvas.height === canvas.height
+  ) {
+    context.drawImage(backgroundCanvas, 0, 0, canvasWidth, canvasHeight);
+  } else {
+    drawStaticBackground(context);
   }
-
-  drawGear(25, 25, 10);
-  drawGear(canvasWidth - 25, 25, 10);
-  drawGear(25, canvasHeight - 25, 10);
-  drawGear(canvasWidth - 25, canvasHeight - 25, 10);
-  drawMechanismSocket(25, canvasHeight / 2);
-  drawMechanismSocket(canvasWidth - 25, canvasHeight / 2);
 
   targets.forEach((target) => {
     drawConveyorLane(target);
