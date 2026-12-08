@@ -16,6 +16,8 @@ Phase 15 completes Level 1 as the Controlled Tutorial Room: one moving target an
 
 Phase 16 completes Level 2 as the Complex Dual-Target Challenge. Two independent lanes have separate collimators and narrower apertures at different vertical positions. Their conveyors initially move in opposite directions and reverse together every third valid activation. Level 2 starts with 6 Seal Energy and drains Ink Integrity at 0.15 points per second; both targets must be aligned before Ink Integrity or Seal Energy is exhausted. The in-game field guide explains lane selection, alignment, resource use, and conveyor timing.
 
+Phase 17 combines the resource and performance displays into one responsive parchment HUD. It shows the current level and name, Ink Integrity, Seal Energy, score and alignment counts, activation count, conveyor directions, and current target status. Low Ink Integrity and low Seal Energy have distinct warning treatments; the canvas keeps directional arrows and uses text only for the temporary reversal effect.
+
 ## Run with VS Code Live Server
 
 1. Open this project folder in VS Code.
@@ -29,7 +31,7 @@ Phase 16 completes Level 2 as the Complex Dual-Target Challenge. Two independent
 
 ## Project files
 
-- `index.html` — menu, navigation panels, level cards, level-specific guides, manuscript environment canvas, settings, and Phase 1 preview
-- `style.css` — responsive parchment, manuscript decorations, score HUD, tutorial guides, and canvas layout
+- `index.html` — menu, navigation panels, level cards, level-specific guides, parchment HUD, manuscript environment canvas, settings, and Phase 1 preview
+- `style.css` — responsive parchment, manuscript decorations, unified HUD, warning indicators, tutorial guides, and canvas layout
 - `script.js` — game states, guarded animation loop, configurable resources and scoring, win/Game Over conditions, HUD updates, reusable ray/aperture collision checks, alignment/refund logic, independent lane mechanisms, keyboard/mouse controls, canvas rendering/resizing, navigation, and Phase 1 canvas check
 - `assets/` — reserved for project assets in a later phase

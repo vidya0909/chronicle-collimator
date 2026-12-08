@@ -79,53 +79,65 @@
           <h2 id="environment-heading">Level 1: Controlled Tutorial Room</h2>
           <p class="panel-copy">Track moving target apertures on the marked conveyors. Spend Seal Energy to activate; fading marginalia warns as Ink Integrity runs low.</p>
         </div>
-        <div class="resource-hud" role="group" aria-label="Game resources">
-          <div class="resource-card">
-            <label for="seal-energy-meter">Seal Energy</label>
-            <progress id="seal-energy-meter" class="resource-meter energy-meter" max="10" value="10">10 of 10</progress>
-            <p><span id="seal-energy-value">10</span> / <span id="seal-energy-maximum">10</span> charges</p>
+        <section class="game-hud" aria-label="Game HUD">
+          <div class="resource-hud" role="group" aria-label="Game resources">
+            <div id="seal-energy-card" class="resource-card energy-card" data-warning="false">
+              <label for="seal-energy-meter">Seal Energy</label>
+              <progress id="seal-energy-meter" class="resource-meter energy-meter" max="10" value="10">10 of 10</progress>
+              <p><span id="seal-energy-value">10</span> / <span id="seal-energy-maximum">10</span> charges</p>
+              <p id="energy-warning" class="energy-warning" role="status" aria-live="polite" hidden>
+                Warning: Seal Energy is low.
+              </p>
+            </div>
+            <div class="resource-card">
+              <label for="ink-integrity-meter">Ink Integrity</label>
+              <progress id="ink-integrity-meter" class="resource-meter ink-meter" max="100" value="100">100%</progress>
+              <p><span id="ink-integrity-value">100.00</span>%</p>
+              <p id="ink-warning" class="ink-warning" role="status" aria-live="polite" hidden>
+                Warning: manuscript ink is low.
+              </p>
+            </div>
+            <div class="resource-card activation-counter-card">
+              <span>Activation Counter</span>
+              <p><strong id="activation-counter-value">0</strong><span>valid activations</span></p>
+            </div>
           </div>
-          <div class="resource-card">
-            <label for="ink-integrity-meter">Ink Integrity</label>
-            <progress id="ink-integrity-meter" class="resource-meter ink-meter" max="100" value="100">100%</progress>
-            <p><span id="ink-integrity-value">100.00</span>%</p>
-            <p id="ink-warning" class="ink-warning" role="status" aria-live="polite" hidden>
-              Warning: manuscript ink is low.
+          <div class="score-hud" role="group" aria-label="Score, performance, and conveyor directions">
+            <div class="score-card">
+              <span>Total Score</span>
+              <strong id="score-value">0</strong>
+            </div>
+            <div class="score-card">
+              <span id="best-score-label">Best Score</span>
+              <strong id="best-score-value">0</strong>
+            </div>
+            <div class="score-card">
+              <span>Successful Alignments</span>
+              <strong id="successful-alignment-value">0</strong>
+            </div>
+            <div class="score-card">
+              <span>Failed Attempts</span>
+              <strong id="failed-attempt-value">0</strong>
+            </div>
+            <div class="score-card conveyor-direction-card">
+              <span id="conveyor-direction-label">Conveyor Direction</span>
+              <strong id="conveyor-direction-value" class="conveyor-direction-value" role="status" aria-live="polite">Down</strong>
+            </div>
+            <p id="score-feedback" class="score-feedback" role="status" aria-live="polite">
+              Complete target alignments to earn points.
+            </p>
+            <p id="target-status" class="target-readout hud-target-status" role="status" aria-live="polite">
+              Activate the collimator and guide the ray into a target aperture.
+            </p>
+            <p id="score-storage-warning" class="score-storage-warning" role="status" aria-live="polite" hidden>
+              Best scores could not be loaded or saved in this browser.
             </p>
           </div>
-          <div class="resource-card activation-counter-card">
-            <span>Activation Counter</span>
-            <p><strong id="activation-counter-value">0</strong><span>valid activations</span></p>
-          </div>
-        </div>
-        <div class="score-hud" role="group" aria-label="Score and performance">
-          <div class="score-card">
-            <span>Total Score</span>
-            <strong id="score-value">0</strong>
-          </div>
-          <div class="score-card">
-            <span id="best-score-label">Best Score (Level 1)</span>
-            <strong id="best-score-value">0</strong>
-          </div>
-          <div class="score-card">
-            <span>Successful Alignments</span>
-            <strong id="successful-alignment-value">0</strong>
-          </div>
-          <div class="score-card">
-            <span>Failed Attempts</span>
-            <strong id="failed-attempt-value">0</strong>
-          </div>
-          <p id="score-feedback" class="score-feedback" role="status" aria-live="polite">
-            Complete target alignments to earn points.
-          </p>
-          <p id="score-storage-warning" class="score-storage-warning" role="status" aria-live="polite" hidden>
-            Best scores could not be loaded or saved in this browser.
-          </p>
-        </div>
+        </section>
         <section id="tutorial-guide" class="tutorial-guide" aria-labelledby="tutorial-heading">
           <div>
             <p class="section-kicker">Level 1 field guide</p>
-            <h3 id="tutorial-heading">Controlled Tutorial Room</h3>
+            <h3 id="tutorial-heading">Controls and Objectives</h3>
           </div>
           <ol>
             <li>Move the collimator with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, the arrow keys, or the direction buttons.</li>
@@ -139,7 +151,7 @@
         <section id="level-two-guide" class="tutorial-guide" aria-labelledby="level-two-guide-heading" hidden>
           <div>
             <p class="section-kicker">Level 2 field guide</p>
-            <h3 id="level-two-guide-heading">Complex Dual-Target Challenge</h3>
+            <h3 id="level-two-guide-heading">Lane Strategy and Objectives</h3>
           </div>
           <ol>
             <li>Select Left Lane or Right Lane before moving or activating; each lane has its own collimator and target.</li>
@@ -155,7 +167,7 @@
             <span class="gear-wheel gear-wheel-left" aria-hidden="true"></span>
             <div class="folio-title-group">
               <p id="folio-kicker" class="folio-kicker">Folio I</p>
-              <h3 id="folio-title">Controlled Tutorial Room</h3>
+              <h3 id="folio-title">The First Leaf</h3>
             </div>
             <span class="gear-wheel gear-wheel-right" aria-hidden="true"></span>
           </div>
@@ -202,9 +214,6 @@
             </p>
             <p id="control-feedback" class="control-feedback" role="status" aria-live="polite">
               Selected Level 1. Move and activate the collimator.
-            </p>
-            <p id="target-status" class="target-readout" role="status" aria-live="polite">
-              Activate the collimator and guide the ray into a target aperture.
             </p>
           </div>
           <div class="collimator-controls">
@@ -294,7 +303,7 @@
         </div>
       </section>
 
-      <footer>Phase 16 · Complex Dual-Target Challenge</footer>
+      <footer>Phase 17 · Integrated Parchment Game HUD</footer>
     </main>
   </body>
 </html>

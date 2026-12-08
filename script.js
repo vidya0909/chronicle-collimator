@@ -23,8 +23,10 @@ const restartButton = document.querySelector("#restart-button");
 const gameStateStatus = document.querySelector("#game-state-status");
 const resourceHud = document.querySelector(".resource-hud");
 const sealEnergyMeter = document.querySelector("#seal-energy-meter");
+const sealEnergyCard = document.querySelector("#seal-energy-card");
 const sealEnergyValue = document.querySelector("#seal-energy-value");
 const sealEnergyMaximum = document.querySelector("#seal-energy-maximum");
+const energyWarning = document.querySelector("#energy-warning");
 const inkIntegrityMeter = document.querySelector("#ink-integrity-meter");
 const inkIntegrityValue = document.querySelector("#ink-integrity-value");
 const inkWarning = document.querySelector("#ink-warning");
@@ -38,6 +40,8 @@ const successfulAlignmentValue = document.querySelector("#successful-alignment-v
 const failedAttemptValue = document.querySelector("#failed-attempt-value");
 const scoreFeedback = document.querySelector("#score-feedback");
 const scoreStorageWarning = document.querySelector("#score-storage-warning");
+const conveyorDirectionLabel = document.querySelector("#conveyor-direction-label");
+const conveyorDirectionValue = document.querySelector("#conveyor-direction-value");
 const laneSelector = document.querySelector("#lane-selector");
 const laneSelectButtons = document.querySelectorAll("[data-select-lane]");
 const mechanismPosition = document.querySelector("#mechanism-position");
@@ -186,12 +190,26 @@ function resetConveyorDirections() {
     (conveyor) => conveyor.direction
   );
   reversalFlashRemaining = 0;
+  updateConveyorDirectionHud();
 }
 
 function reverseConveyors() {
   conveyorDirectionsByLevel[currentLevel] =
     conveyorDirectionsByLevel[currentLevel].map((direction) => -direction);
   reversalFlashRemaining = 1.6;
+  updateConveyorDirectionHud();
+}
+
+function updateConveyorDirectionHud() {
+  const directionName = (laneIndex) =>
+    getConveyorDirection(laneIndex) > 0 ? "Down" : "Up";
+  const isLevelTwo = currentLevel === 2;
+  conveyorDirectionLabel.textContent = isLevelTwo
+    ? "Conveyor Directions"
+    : "Conveyor Direction";
+  conveyorDirectionValue.textContent = !isLevelTwo
+    ? directionName(0)
+    : `Left ${directionName(0)} · Right ${directionName(1)}`;
 }
 
 function createResources(level) {
@@ -253,7 +271,7 @@ function saveBestScores() {
 function updateScoreHud(feedback) {
   scoreValue.textContent = String(scoreStats.totalScore);
   bestScoreValue.textContent = String(bestScoresByLevel[currentLevel]);
-  bestScoreLabel.textContent = `Best Score (Level ${currentLevel})`;
+  bestScoreLabel.textContent = "Best Score";
   successfulAlignmentValue.textContent = String(scoreStats.successfulAlignments);
   failedAttemptValue.textContent = String(scoreStats.failedAttempts);
   if (feedback !== undefined) {
@@ -329,10 +347,13 @@ function updateResourceHud() {
   const inkOpacity = Math.max(0, Math.min(1, resources.inkIntegrity / 100));
   const isInkWarning = resources.inkIntegrity > 0 &&
     resources.inkIntegrity <= inkWarningThreshold;
+  const isEnergyWarning = resources.sealEnergy > 0 && resources.sealEnergy <= 2;
 
   sealEnergyMeter.max = config.maxSealEnergy;
   sealEnergyMeter.value = resources.sealEnergy;
   sealEnergyMeter.textContent = `${resources.sealEnergy} of ${config.maxSealEnergy}`;
+  sealEnergyCard.dataset.warning = String(isEnergyWarning);
+  energyWarning.hidden = !isEnergyWarning;
   sealEnergyValue.textContent = String(resources.sealEnergy);
   sealEnergyMaximum.textContent = String(config.maxSealEnergy);
   inkIntegrityMeter.value = resources.inkIntegrity;
@@ -884,7 +905,6 @@ function setCollimatorActive(isActive, laneIndex = selectedLaneIndex) {
   const config = resourceConfigs[currentLevel];
   let activationCounted = false;
   let reversalTriggered = false;
-  let alignmentResult = "";
 
   if (isActive && !wasActive) {
     if (resources.sealEnergy < config.activationCost) {
@@ -919,9 +939,6 @@ function setCollimatorActive(isActive, laneIndex = selectedLaneIndex) {
         "No points awarded; adjust and retry."
       );
     }
-    alignmentResult = alignment.aligned
-      ? "successful alignment - every ray passed through the aperture."
-      : `alignment failed - ${alignment.raysPassed} of ${alignment.raysChecked} rays passed. Adjust and retry.`;
   }
 
   updateMechanismReadouts();
@@ -940,8 +957,8 @@ function setCollimatorActive(isActive, laneIndex = selectedLaneIndex) {
       ? `${laneIndex === 0 ? "Left" : "Right"} lane: `
       : "";
     const result = reversalTriggered
-      ? `conveyor directions reversed together${target && target.reached ? "; target aligned" : ""}.`
-      : alignmentResult || "collimator activated.";
+      ? "conveyor directions reversed together."
+      : "collimator activated.";
     updateControlFeedback(`${laneName}Activation ${resources.activationCount}: ${result}`);
   } else {
     updateControlFeedback(
@@ -1098,18 +1115,12 @@ function drawConveyorLane(target) {
     context.globalAlpha = 1;
   }
 
-  context.fillStyle = "#694a23";
-  context.font = "bold 10px Georgia, serif";
-  context.textAlign = "center";
-  context.fillText(
-    reversalFlashRemaining > 0
-      ? "REVERSED!"
-      : direction > 0
-        ? "BELT DOWN"
-        : "BELT UP",
-    geometry.centerX,
-    trackTop - 5
-  );
+  if (reversalFlashRemaining > 0) {
+    context.fillStyle = "#694a23";
+    context.font = "bold 10px Georgia, serif";
+    context.textAlign = "center";
+    context.fillText("REVERSED!", geometry.centerX, trackTop - 5);
+  }
   context.restore();
 }
 
@@ -1573,7 +1584,7 @@ levelCards.forEach((card) => {
     tutorialGuide.hidden = isLevelTwo;
     levelTwoGuide.hidden = !isLevelTwo;
     folioKicker.textContent = isLevelTwo ? "Folio II" : "Folio I";
-    folioTitle.textContent = card.querySelector(".level-caption").textContent;
+    folioTitle.textContent = isLevelTwo ? "The Sealed Archive" : "The First Leaf";
     currentLevel = Number(level);
     selectedLaneIndex = 0;
     collimatorsByLevel[currentLevel] = Array.from(
@@ -1729,4 +1740,5 @@ window.addEventListener("resize", () => {
 updateMechanismReadouts();
 updateResourceHud();
 updateScoreHud();
+updateConveyorDirectionHud();
 setGameState(GAME_STATES.MENU);
