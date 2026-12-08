@@ -77,7 +77,23 @@
         <div class="panel-heading">
           <p class="section-kicker">Illuminated folio</p>
           <h2 id="environment-heading">Level Environment</h2>
-          <p class="panel-copy">Align all three rays with an aperture. Misses are reported so you can adjust and retry.</p>
+          <p class="panel-copy">Spend Seal Energy to activate; successful alignment restores energy. Ink Integrity drains while playing, and zero ends the run.</p>
+        </div>
+        <div class="resource-hud" role="group" aria-label="Game resources">
+          <div class="resource-card">
+            <label for="seal-energy-meter">Seal Energy</label>
+            <progress id="seal-energy-meter" class="resource-meter energy-meter" max="5" value="5">5 of 5</progress>
+            <p><span id="seal-energy-value">5</span> / <span id="seal-energy-maximum">5</span> charges</p>
+          </div>
+          <div class="resource-card">
+            <label for="ink-integrity-meter">Ink Integrity</label>
+            <progress id="ink-integrity-meter" class="resource-meter ink-meter" max="100" value="100">100%</progress>
+            <p><span id="ink-integrity-value">100.0</span>%</p>
+          </div>
+          <div class="resource-card activation-counter-card">
+            <span>Activation Counter</span>
+            <p><strong id="activation-counter-value">0</strong><span>valid activations</span></p>
+          </div>
         </div>
         <div id="manuscript-environment" class="manuscript-page" data-level="1">
           <div class="folio-header">
@@ -174,6 +190,7 @@
           <li><kbd>Space</kbd>: activate or deactivate the selected collimator.</li>
           <li><kbd>P</kbd>: pause or resume. <kbd>R</kbd>: restart the current level.</li>
           <li>Mouse: click a lane to select it, the device to activate it, or the page to reposition it.</li>
+          <li>Watch Seal Energy and Ink Integrity in the HUD; successful alignments restore a charge.</li>
         </ul>
         <div class="panel-actions">
           <button class="secondary-button" type="button" data-panel-target="menu-panel">Back to Main Menu</button>
@@ -218,7 +235,7 @@
         </div>
       </section>
 
-      <footer>Phase 9 beam alignment and collision detection · Scoring not implemented</footer>
+      <footer>Phase 10 resource management · Scoring not implemented</footer>
     </main>
   </body>
 </html>

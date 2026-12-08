@@ -21,6 +21,12 @@ const phaseOneCanvas = document.querySelector("#phase-one-canvas");
 const pauseButton = document.querySelector("#pause-button");
 const restartButton = document.querySelector("#restart-button");
 const gameStateStatus = document.querySelector("#game-state-status");
+const sealEnergyMeter = document.querySelector("#seal-energy-meter");
+const sealEnergyValue = document.querySelector("#seal-energy-value");
+const sealEnergyMaximum = document.querySelector("#seal-energy-maximum");
+const inkIntegrityMeter = document.querySelector("#ink-integrity-meter");
+const inkIntegrityValue = document.querySelector("#ink-integrity-value");
+const activationCounterValue = document.querySelector("#activation-counter-value");
 const laneSelector = document.querySelector("#lane-selector");
 const laneSelectButtons = document.querySelectorAll("[data-select-lane]");
 const mechanismPosition = document.querySelector("#mechanism-position");
@@ -73,9 +79,24 @@ const targetConfigs = {
     { laneIndex: 1, label: "B", x: 0.88, y: 0.65, halfWidth: 0.04, halfHeight: 0.055, approachRange: 0.18 }
   ]
 };
+const resourceConfigs = {
+  1: {
+    maxSealEnergy: 5,
+    activationCost: 1,
+    alignmentRefund: 1,
+    inkDrainPerSecond: 0.1
+  },
+  2: {
+    maxSealEnergy: 6,
+    activationCost: 1,
+    alignmentRefund: 1,
+    inkDrainPerSecond: 0.15
+  }
+};
 
 let gameState = GAME_STATES.MENU;
 let currentLevel = Number(manuscriptEnvironment.dataset.level);
+let resources = createResources(currentLevel);
 let selectedLaneIndex = 0;
 let targets = createTargets(currentLevel);
 let rays = createRays(1);
@@ -92,6 +113,56 @@ function createCollimator() {
 
 function getLaneCount() {
   return currentLevel === 2 ? 2 : 1;
+}
+
+function createResources(level) {
+  const config = resourceConfigs[level];
+  if (!config) {
+    throw new RangeError(`Missing resource configuration for level ${level}`);
+  }
+
+  return {
+    sealEnergy: config.maxSealEnergy,
+    inkIntegrity: 100,
+    activationCount: 0
+  };
+}
+
+function resetResources() {
+  resources = createResources(currentLevel);
+  updateResourceHud();
+}
+
+function updateResourceHud() {
+  const config = resourceConfigs[currentLevel];
+  const inkText = resources.inkIntegrity.toFixed(2);
+
+  sealEnergyMeter.max = config.maxSealEnergy;
+  sealEnergyMeter.value = resources.sealEnergy;
+  sealEnergyMeter.textContent = `${resources.sealEnergy} of ${config.maxSealEnergy}`;
+  sealEnergyValue.textContent = String(resources.sealEnergy);
+  sealEnergyMaximum.textContent = String(config.maxSealEnergy);
+  inkIntegrityMeter.value = resources.inkIntegrity;
+  inkIntegrityMeter.textContent = `${inkText}%`;
+  inkIntegrityValue.textContent = inkText;
+  activationCounterValue.textContent = String(resources.activationCount);
+}
+
+function restoreSealEnergy() {
+  const config = resourceConfigs[currentLevel];
+  const previousEnergy = resources.sealEnergy;
+  resources.sealEnergy = Math.min(
+    config.maxSealEnergy,
+    resources.sealEnergy + config.alignmentRefund
+  );
+  const restoredEnergy = resources.sealEnergy - previousEnergy;
+
+  if (restoredEnergy > 0) {
+    updateResourceHud();
+    updateControlFeedback(
+      `Alignment restored ${restoredEnergy} Seal Energy charge${restoredEnergy === 1 ? "" : "s"}.`
+    );
+  }
 }
 
 function getCollimator(laneIndex = selectedLaneIndex) {
@@ -142,13 +213,16 @@ function setGameState(nextState) {
   pauseButton.disabled =
     gameState !== GAME_STATES.PLAYING && gameState !== GAME_STATES.PAUSED;
   restartButton.disabled =
-    gameState !== GAME_STATES.PLAYING && gameState !== GAME_STATES.PAUSED;
+    gameState !== GAME_STATES.PLAYING &&
+    gameState !== GAME_STATES.PAUSED &&
+    gameState !== GAME_STATES.GAME_OVER;
   directionButtons.forEach((button) => {
     button.disabled = gameState !== GAME_STATES.PLAYING;
   });
   activationToggle.disabled = gameState !== GAME_STATES.PLAYING;
   laneSelectButtons.forEach((button) => {
-    button.disabled = gameState !== GAME_STATES.PLAYING && gameState !== GAME_STATES.PAUSED;
+    button.disabled =
+      gameState !== GAME_STATES.PLAYING && gameState !== GAME_STATES.PAUSED;
   });
 
   if (gameState !== GAME_STATES.PLAYING) {
@@ -517,6 +591,7 @@ function updateTargets(deltaSeconds) {
     if (reached && !target.reached) {
       target.effectRemaining = 1.15;
       target.failed = false;
+      restoreSealEnergy();
     } else if (collimator.active && target.attempts > 0 && !reached) {
       target.failed = true;
     }
@@ -557,6 +632,19 @@ function updateMechanismReadouts() {
 function setCollimatorActive(isActive, laneIndex = selectedLaneIndex) {
   const collimator = getCollimator(laneIndex);
   const wasActive = collimator.active;
+  const config = resourceConfigs[currentLevel];
+
+  if (isActive && !wasActive) {
+    if (resources.sealEnergy < config.activationCost) {
+      updateControlFeedback("Not enough Seal Energy to activate the collimator.");
+      return;
+    }
+
+    resources.sealEnergy -= config.activationCost;
+    resources.activationCount += 1;
+    updateResourceHud();
+  }
+
   collimator.active = isActive;
   const target = targets.find((laneTarget) => laneTarget.laneIndex === laneIndex);
   if (isActive && !wasActive && target && !target.reached) {
@@ -582,7 +670,9 @@ function setCollimatorActive(isActive, laneIndex = selectedLaneIndex) {
 
 function restartCurrentLevel() {
   if (
-    (gameState !== GAME_STATES.PLAYING && gameState !== GAME_STATES.PAUSED) ||
+    (gameState !== GAME_STATES.PLAYING &&
+      gameState !== GAME_STATES.PAUSED &&
+      gameState !== GAME_STATES.GAME_OVER) ||
     document.querySelector("#environment-panel").hidden
   ) {
     return;
@@ -594,6 +684,7 @@ function restartCurrentLevel() {
   );
   targets = createTargets(currentLevel);
   rays = createRays(getLaneCount());
+  resetResources();
   animationTime = 0;
   movementKeys.clear();
   setGameState(GAME_STATES.PLAYING);
@@ -940,14 +1031,33 @@ function drawStateOverlay() {
   const message = {
     [GAME_STATES.PAUSED]: "PAUSED",
     [GAME_STATES.WON]: "CHAPTER COMPLETE",
-    [GAME_STATES.GAME_OVER]: "CHRONICLE ENDED"
+    [GAME_STATES.GAME_OVER]: "GAME OVER"
   }[gameState];
   context.fillText(message, canvasWidth / 2, canvasHeight / 2);
 }
 
 function update(deltaSeconds) {
   if (gameState === GAME_STATES.PLAYING) {
+    const config = resourceConfigs[currentLevel];
     animationTime = (animationTime + deltaSeconds) % (Math.PI * 2);
+    resources.inkIntegrity = Math.max(
+      0,
+      resources.inkIntegrity - config.inkDrainPerSecond * deltaSeconds
+    );
+    updateResourceHud();
+
+    if (resources.inkIntegrity === 0) {
+      collimatorsByLevel[currentLevel].forEach((collimator) => {
+        collimator.active = false;
+      });
+      updateMechanismReadouts();
+      setGameState(GAME_STATES.GAME_OVER);
+      updateControlFeedback("Ink Integrity depleted. Restart the level to try again.");
+      targetStatus.dataset.outcome = "failed";
+      targetStatus.textContent = "Game Over: Ink Integrity reached zero.";
+      return;
+    }
+
     updateCollimator(deltaSeconds);
     updateRays(deltaSeconds);
     updateTargets(deltaSeconds);
@@ -1085,6 +1195,7 @@ levelCards.forEach((card) => {
     folioTitle.textContent = card.querySelector(".level-caption").textContent;
     currentLevel = Number(level);
     selectedLaneIndex = 0;
+    resetResources();
     targets = createTargets(currentLevel);
     rays = createRays(getLaneCount());
     selectLane(0, false);
@@ -1230,4 +1341,5 @@ window.addEventListener("resize", () => {
 });
 
 updateMechanismReadouts();
+updateResourceHud();
 setGameState(GAME_STATES.MENU);
