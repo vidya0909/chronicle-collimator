@@ -490,6 +490,41 @@ button:disabled:hover {
   font-weight: bold;
 }
 
+.tutorial-guide {
+  margin: 0 0 18px;
+  padding: 14px 18px;
+  border: 1px solid rgba(121, 85, 47, 0.5);
+  background: linear-gradient(135deg, rgba(247, 237, 208, 0.94), rgba(226, 205, 158, 0.84));
+  color: #5e472d;
+}
+
+.tutorial-guide .section-kicker {
+  margin: 0 0 2px;
+}
+
+.tutorial-guide h3 {
+  margin: 0 0 10px;
+  color: #674822;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.15rem;
+}
+
+.tutorial-guide ol {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 1.35rem;
+}
+
+.tutorial-guide li {
+  line-height: 1.45;
+}
+
+.tutorial-guide > p:last-child {
+  margin: 10px 0 0;
+  font-weight: bold;
+}
+
 .resource-card {
   display: grid;
   align-content: center;

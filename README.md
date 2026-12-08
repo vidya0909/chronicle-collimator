@@ -4,13 +4,15 @@ Phase 11 connects Ink Integrity to the manuscript marginalia: decorative ink fad
 
 Phase 10 resource management is retained. Seal Energy is spent on each valid activation and restored after a successful target alignment. The HUD tracks valid activations. Level 2 has independently adjustable left- and right-lane collimators.
 
-Resource tuning lives in `resourceConfigs` in `script.js`. Level 1 starts with 5 Seal Energy charges and drains 0.1 Ink Integrity points per second; Level 2 starts with 6 charges and drains 0.15 points per second. Each activation costs 1 charge, and each target alignment restores 1 charge, up to that level's maximum.
+Resource tuning lives in `resourceConfigs` in `script.js`. Level 1 starts with 10 Seal Energy charges and drains 0.05 Ink Integrity points per second; Level 2 starts with 6 charges and drains 0.15 points per second. Each activation costs 1 charge, and each target alignment restores 1 charge, up to that level's maximum.
 
 Phase 12 adds vertical target conveyors. Level 1 moves downward; Level 2's left target moves upward while its right target moves downward. Conveyor directions, travel limits, and normalized speeds are set per lane in `conveyorConfigs` in `script.js` (default speed: 0.035 normalized lane units per second). The moving targets use the existing beam-aperture collision check.
 
 Phase 13 reverses every conveyor in the current level together on every third valid collimator activation. Blocked activations caused by insufficient Seal Energy do not count. The activation counter appears in the HUD; restarting a level resets the counter, conveyor directions, and reversal effect. A short gold flash and “REVERSED!” label show each reversal.
 
 Phase 14 awards 100 points per aligned target, up to 50 accuracy points (reduced by failed attempts on that target), up to 30 resource-efficiency points based on remaining Seal Energy, and up to 50 speed points. The speed bonus decreases linearly to zero after 45 seconds in Level 1 or 90 seconds in Level 2. Level 2 uses the longer window for its two-target objective. The HUD tracks total score, per-level best score, successful alignments, and failed attempts. Best scores persist in browser storage; restarting resets the current run's score and performance counters but retains best scores.
+
+Phase 15 completes Level 1 as the Controlled Tutorial Room: one moving target and collimator, 10 starting Seal Energy, 100 Ink Integrity draining at 0.05 points per second, and a slower conveyor. Its on-screen guide covers movement, beam focusing, alignment, energy use, and ink pressure. Aligning all required targets wins the level; exhausting Seal Energy or Ink Integrity causes Game Over. Restart remains available after either ending.
 
 ## Run with VS Code Live Server
 
@@ -25,7 +27,7 @@ Phase 14 awards 100 points per aligned target, up to 50 accuracy points (reduced
 
 ## Project files
 
-- `index.html` — menu, navigation panels, level cards, manuscript environment canvas, settings, and Phase 1 preview
-- `style.css` — responsive parchment, manuscript decorations, and responsive canvas layout
-- `script.js` — game states, guarded animation loop, configurable resources and scoring, HUD updates, reusable ray/aperture collision checks, alignment/refund logic, independent lane mechanisms, keyboard/mouse controls, canvas rendering/resizing, navigation, and Phase 1 canvas check
+- `index.html` — menu, navigation panels, level cards, tutorial guide, manuscript environment canvas, settings, and Phase 1 preview
+- `style.css` — responsive parchment, manuscript decorations, score HUD, tutorial guide, and canvas layout
+- `script.js` — game states, guarded animation loop, configurable resources and scoring, win/Game Over conditions, HUD updates, reusable ray/aperture collision checks, alignment/refund logic, independent lane mechanisms, keyboard/mouse controls, canvas rendering/resizing, navigation, and Phase 1 canvas check
 - `assets/` — reserved for project assets in a later phase

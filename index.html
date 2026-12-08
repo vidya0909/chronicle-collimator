@@ -52,7 +52,7 @@
           <button class="level-card" type="button" data-level="1" aria-pressed="false">
             <span class="level-seal" aria-hidden="true">I</span>
             <span class="level-name">Level 1</span>
-            <span class="level-caption">The First Leaf</span>
+            <span class="level-caption">Controlled Tutorial Room</span>
           </button>
           <button class="level-card" type="button" data-level="2" aria-pressed="false">
             <span class="level-seal" aria-hidden="true">II</span>
@@ -76,14 +76,14 @@
       <section id="environment-panel" class="game-panel screen-panel" aria-labelledby="environment-heading" hidden>
         <div class="panel-heading">
           <p class="section-kicker">Illuminated folio</p>
-          <h2 id="environment-heading">Level Environment</h2>
+          <h2 id="environment-heading">Level 1: Controlled Tutorial Room</h2>
           <p class="panel-copy">Track moving target apertures on the marked conveyors. Spend Seal Energy to activate; fading marginalia warns as Ink Integrity runs low.</p>
         </div>
         <div class="resource-hud" role="group" aria-label="Game resources">
           <div class="resource-card">
             <label for="seal-energy-meter">Seal Energy</label>
-            <progress id="seal-energy-meter" class="resource-meter energy-meter" max="5" value="5">5 of 5</progress>
-            <p><span id="seal-energy-value">5</span> / <span id="seal-energy-maximum">5</span> charges</p>
+            <progress id="seal-energy-meter" class="resource-meter energy-meter" max="10" value="10">10 of 10</progress>
+            <p><span id="seal-energy-value">10</span> / <span id="seal-energy-maximum">10</span> charges</p>
           </div>
           <div class="resource-card">
             <label for="ink-integrity-meter">Ink Integrity</label>
@@ -122,12 +122,26 @@
             Best scores could not be loaded or saved in this browser.
           </p>
         </div>
+        <section id="tutorial-guide" class="tutorial-guide" aria-labelledby="tutorial-heading">
+          <div>
+            <p class="section-kicker">Level 1 field guide</p>
+            <h3 id="tutorial-heading">Controlled Tutorial Room</h3>
+          </div>
+          <ol>
+            <li>Move the collimator with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, the arrow keys, or the direction buttons.</li>
+            <li>Use left and right to position the device; adjust up and down to bring the beam level with the target.</li>
+            <li>Press <kbd>Space</kbd> or Activate Collimator. The device narrows the parallel rays into a focused beam.</li>
+            <li>Each activation spends 1 Seal Energy. A successful alignment restores 1 charge; misses do not, and zero energy ends the run.</li>
+            <li>Ink fades while you play. Watch the Ink Integrity meter and warning; reaching zero ends the run.</li>
+          </ol>
+          <p>Align the single moving target to complete the tutorial.</p>
+        </section>
         <div id="manuscript-environment" class="manuscript-page" data-level="1">
           <div class="folio-header">
             <span class="gear-wheel gear-wheel-left" aria-hidden="true"></span>
             <div class="folio-title-group">
               <p id="folio-kicker" class="folio-kicker">Folio I</p>
-              <h3 id="folio-title">The First Leaf</h3>
+              <h3 id="folio-title">Controlled Tutorial Room</h3>
             </div>
             <span class="gear-wheel gear-wheel-right" aria-hidden="true"></span>
           </div>
@@ -217,7 +231,8 @@
           <li><kbd>Space</kbd>: activate or deactivate the selected collimator.</li>
           <li><kbd>P</kbd>: pause or resume. <kbd>R</kbd>: restart the current level.</li>
           <li>Mouse: click a lane to select it, the device to activate it, or the page to reposition it.</li>
-          <li>Watch the HUD and fading manuscript marginalia; low ink warns, and zero causes Game Over.</li>
+          <li>Watch the HUD and fading manuscript marginalia; low ink warns, while zero Ink Integrity or Seal Energy causes Game Over.</li>
+          <li>Align all required targets to complete the level.</li>
           <li>Earn points for aligned targets; fewer failed attempts, remaining Seal Energy, and faster completion increase rewards.</li>
           <li>Follow the conveyor arrows: target apertures move along their marked lanes.</li>
           <li>Every third valid collimator activation reverses all conveyor directions; the HUD shows the activation count.</li>
@@ -265,7 +280,7 @@
         </div>
       </section>
 
-      <footer>Phase 14 · Score, accuracy, efficiency, and speed rewards</footer>
+      <footer>Phase 15 · Level 1: Controlled Tutorial Room</footer>
     </main>
   </body>
 </html>

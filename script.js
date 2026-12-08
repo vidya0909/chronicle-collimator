@@ -29,6 +29,7 @@ const inkIntegrityMeter = document.querySelector("#ink-integrity-meter");
 const inkIntegrityValue = document.querySelector("#ink-integrity-value");
 const inkWarning = document.querySelector("#ink-warning");
 const activationCounterValue = document.querySelector("#activation-counter-value");
+const tutorialGuide = document.querySelector("#tutorial-guide");
 const scoreValue = document.querySelector("#score-value");
 const bestScoreValue = document.querySelector("#best-score-value");
 const bestScoreLabel = document.querySelector("#best-score-label");
@@ -91,7 +92,7 @@ const targetConfigs = {
 };
 const conveyorConfigs = {
   1: [
-    { laneIndex: 0, direction: 1, speed: 0.035, minY: 0.46, maxY: 0.82 }
+    { laneIndex: 0, direction: 1, speed: 0.02, minY: 0.46, maxY: 0.82 }
   ],
   2: [
     { laneIndex: 0, direction: -1, speed: 0.035, minY: 0.46, maxY: 0.82 },
@@ -104,10 +105,10 @@ const conveyorDirectionsByLevel = {
 };
 const resourceConfigs = {
   1: {
-    maxSealEnergy: 5,
+    maxSealEnergy: 10,
     activationCost: 1,
     alignmentRefund: 1,
-    inkDrainPerSecond: 0.1
+    inkDrainPerSecond: 0.05
   },
   2: {
     maxSealEnergy: 6,
@@ -410,6 +411,7 @@ function setGameState(nextState) {
   restartButton.disabled =
     gameState !== GAME_STATES.PLAYING &&
     gameState !== GAME_STATES.PAUSED &&
+    gameState !== GAME_STATES.WON &&
     gameState !== GAME_STATES.GAME_OVER;
   directionButtons.forEach((button) => {
     button.disabled = gameState !== GAME_STATES.PLAYING;
@@ -425,6 +427,17 @@ function setGameState(nextState) {
   }
 }
 
+function endGame(controlMessage, targetMessage) {
+  collimatorsByLevel[currentLevel].forEach((collimator) => {
+    collimator.active = false;
+  });
+  updateMechanismReadouts();
+  setGameState(GAME_STATES.GAME_OVER);
+  updateControlFeedback(controlMessage);
+  targetStatus.dataset.outcome = "failed";
+  targetStatus.textContent = `Game Over: ${targetMessage}`;
+}
+
 function showPanel(panelId) {
   const targetPanel = document.getElementById(panelId);
   if (!targetPanel) {
@@ -437,6 +450,7 @@ function showPanel(panelId) {
 
   if (panelId === "environment-panel") {
     currentLevel = Number(manuscriptEnvironment.dataset.level);
+    tutorialGuide.hidden = currentLevel !== 1;
     selectLane(Math.min(selectedLaneIndex, getLaneCount() - 1), false);
     setGameState(GAME_STATES.PLAYING);
     resizeCanvas();
@@ -818,6 +832,21 @@ function updateTargets(deltaSeconds) {
   });
 
   updateTargetStatus();
+  if (targets.every((target) => target.reached)) {
+    if (gameState === GAME_STATES.PLAYING) {
+      setGameState(GAME_STATES.WON);
+      updateControlFeedback(
+        currentLevel === 1
+          ? "Tutorial complete! All required targets are aligned."
+          : "Chapter complete! All required targets are aligned."
+      );
+    }
+  } else if (gameState === GAME_STATES.PLAYING && resources.sealEnergy <= 0) {
+    endGame(
+      "Seal Energy exhausted. Restart the level to try again.",
+      "Seal Energy was exhausted."
+    );
+  }
 }
 
 function updateMechanismReadouts() {
@@ -857,7 +886,10 @@ function setCollimatorActive(isActive, laneIndex = selectedLaneIndex) {
 
   if (isActive && !wasActive) {
     if (resources.sealEnergy < config.activationCost) {
-      updateControlFeedback("Not enough Seal Energy to activate the collimator.");
+      endGame(
+        "Seal Energy exhausted. Restart the level to try again.",
+        "Seal Energy was exhausted."
+      );
       return;
     }
 
@@ -894,6 +926,13 @@ function setCollimatorActive(isActive, laneIndex = selectedLaneIndex) {
   updateTargets(0);
   draw();
 
+  if (
+    gameState === GAME_STATES.WON ||
+    gameState === GAME_STATES.GAME_OVER
+  ) {
+    return;
+  }
+
   if (activationCounted) {
     const laneName = currentLevel === 2
       ? `${laneIndex === 0 ? "Left" : "Right"} lane: `
@@ -914,6 +953,7 @@ function restartCurrentLevel() {
   if (
     (gameState !== GAME_STATES.PLAYING &&
       gameState !== GAME_STATES.PAUSED &&
+    gameState !== GAME_STATES.WON &&
       gameState !== GAME_STATES.GAME_OVER) ||
     document.querySelector("#environment-panel").hidden
   ) {
@@ -1359,7 +1399,7 @@ function drawStateOverlay() {
   context.font = `bold ${Math.max(20, Math.min(canvasWidth * 0.08, 34))}px Georgia, serif`;
   const message = {
     [GAME_STATES.PAUSED]: "PAUSED",
-    [GAME_STATES.WON]: "CHAPTER COMPLETE",
+    [GAME_STATES.WON]: currentLevel === 1 ? "TUTORIAL COMPLETE" : "CHAPTER COMPLETE",
     [GAME_STATES.GAME_OVER]: "GAME OVER"
   }[gameState];
   context.fillText(message, canvasWidth / 2, canvasHeight / 2);
@@ -1378,14 +1418,10 @@ function update(deltaSeconds) {
     updateResourceHud();
 
     if (resources.inkIntegrity === 0) {
-      collimatorsByLevel[currentLevel].forEach((collimator) => {
-        collimator.active = false;
-      });
-      updateMechanismReadouts();
-      setGameState(GAME_STATES.GAME_OVER);
-      updateControlFeedback("Ink Integrity depleted. Restart the level to try again.");
-      targetStatus.dataset.outcome = "failed";
-      targetStatus.textContent = "Game Over: Ink Integrity reached zero.";
+      endGame(
+        "Ink Integrity depleted. Restart the level to try again.",
+        "Ink Integrity reached zero."
+      );
       return;
     }
 
@@ -1526,7 +1562,10 @@ levelCards.forEach((card) => {
     const level = card.dataset.level;
     const isLevelTwo = level === "2";
     manuscriptEnvironment.dataset.level = level;
-    environmentHeading.textContent = `Level ${level} Environment`;
+    environmentHeading.textContent = isLevelTwo
+      ? "Level 2 Environment"
+      : "Level 1: Controlled Tutorial Room";
+    tutorialGuide.hidden = isLevelTwo;
     folioKicker.textContent = isLevelTwo ? "Folio II" : "Folio I";
     folioTitle.textContent = card.querySelector(".level-caption").textContent;
     currentLevel = Number(level);
