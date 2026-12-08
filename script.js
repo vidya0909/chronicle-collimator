@@ -91,6 +91,10 @@ const conveyorConfigs = {
     { laneIndex: 1, direction: 1, speed: 0.035, minY: 0.46, maxY: 0.82 }
   ]
 };
+const conveyorDirectionsByLevel = {
+  1: conveyorConfigs[1].map((conveyor) => conveyor.direction),
+  2: conveyorConfigs[2].map((conveyor) => conveyor.direction)
+};
 const resourceConfigs = {
   1: {
     maxSealEnergy: 5,
@@ -118,6 +122,7 @@ let animationTime = 0;
 let pixelRatio = 1;
 let canvasWidth = 0;
 let canvasHeight = 0;
+let reversalFlashRemaining = 0;
 
 function createCollimator() {
   return { x: 0.5, y: 0.5, active: false };
@@ -137,6 +142,29 @@ function getConveyorConfig(laneIndex) {
   return conveyor;
 }
 
+function getConveyorDirection(laneIndex) {
+  const conveyorIndex = conveyorConfigs[currentLevel].findIndex(
+    (conveyor) => conveyor.laneIndex === laneIndex
+  );
+  if (conveyorIndex < 0) {
+    throw new RangeError(`Missing conveyor direction for lane ${laneIndex}`);
+  }
+  return conveyorDirectionsByLevel[currentLevel][conveyorIndex];
+}
+
+function resetConveyorDirections() {
+  conveyorDirectionsByLevel[currentLevel] = conveyorConfigs[currentLevel].map(
+    (conveyor) => conveyor.direction
+  );
+  reversalFlashRemaining = 0;
+}
+
+function reverseConveyors() {
+  conveyorDirectionsByLevel[currentLevel] =
+    conveyorDirectionsByLevel[currentLevel].map((direction) => -direction);
+  reversalFlashRemaining = 1.6;
+}
+
 function createResources(level) {
   const config = resourceConfigs[level];
   if (!config) {
@@ -152,6 +180,7 @@ function createResources(level) {
 
 function resetResources() {
   resources = createResources(currentLevel);
+  resetConveyorDirections();
   updateResourceHud();
 }
 
@@ -473,15 +502,16 @@ function updateConveyors(deltaSeconds) {
 
   targets.forEach((target) => {
     const conveyor = getConveyorConfig(target.laneIndex);
+    const direction = getConveyorDirection(target.laneIndex);
     const travelRange = conveyor.maxY - conveyor.minY;
     const traveledY =
-      target.y - conveyor.minY + conveyor.direction * conveyor.speed * deltaSeconds;
+      target.y - conveyor.minY + direction * conveyor.speed * deltaSeconds;
     target.y = conveyor.minY + ((traveledY % travelRange) + travelRange) % travelRange;
 
     const laneHeight = canvasHeight - 38 - 16;
     const nextOffset =
       target.conveyorOffset +
-      conveyor.direction * conveyor.speed * laneHeight * deltaSeconds * 1.5;
+      direction * conveyor.speed * laneHeight * deltaSeconds * 1.5;
     target.conveyorOffset = nextOffset % beltTickSpacing;
   });
 }
@@ -681,6 +711,9 @@ function setCollimatorActive(isActive, laneIndex = selectedLaneIndex) {
   const collimator = getCollimator(laneIndex);
   const wasActive = collimator.active;
   const config = resourceConfigs[currentLevel];
+  let activationCounted = false;
+  let reversalTriggered = false;
+  let alignmentResult = "";
 
   if (isActive && !wasActive) {
     if (resources.sealEnergy < config.activationCost) {
@@ -690,6 +723,11 @@ function setCollimatorActive(isActive, laneIndex = selectedLaneIndex) {
 
     resources.sealEnergy -= config.activationCost;
     resources.activationCount += 1;
+    activationCounted = true;
+    if (resources.activationCount % 3 === 0) {
+      reverseConveyors();
+      reversalTriggered = true;
+    }
     updateResourceHud();
   }
 
@@ -699,21 +737,29 @@ function setCollimatorActive(isActive, laneIndex = selectedLaneIndex) {
     target.attempts += 1;
     const alignment = detectBeamAlignment(target);
     target.failed = !alignment.aligned;
-    updateControlFeedback(
-      `${currentLevel === 2 ? `${laneIndex === 0 ? "Left" : "Right"} lane: ` : ""}` +
-      (alignment.aligned
-        ? "successful alignment - every ray passed through the aperture."
-        : `alignment failed - ${alignment.raysPassed} of ${alignment.raysChecked} rays passed. Adjust and retry.`)
-    );
+    alignmentResult = alignment.aligned
+      ? "successful alignment - every ray passed through the aperture."
+      : `alignment failed - ${alignment.raysPassed} of ${alignment.raysChecked} rays passed. Adjust and retry.`;
+  }
+
+  updateMechanismReadouts();
+  updateTargets(0);
+  draw();
+
+  if (activationCounted) {
+    const laneName = currentLevel === 2
+      ? `${laneIndex === 0 ? "Left" : "Right"} lane: `
+      : "";
+    const result = reversalTriggered
+      ? `conveyor directions reversed together${target && target.reached ? "; target aligned" : ""}.`
+      : alignmentResult || "collimator activated.";
+    updateControlFeedback(`${laneName}Activation ${resources.activationCount}: ${result}`);
   } else {
     updateControlFeedback(
       `${currentLevel === 2 ? `${laneIndex === 0 ? "Left" : "Right"} lane: ` : ""}` +
       `collimator ${isActive ? "activated" : "deactivated"}.`
     );
   }
-  updateMechanismReadouts();
-  updateTargets(0);
-  draw();
 }
 
 function restartCurrentLevel() {
@@ -793,6 +839,7 @@ function handleCanvasClick(event) {
 function drawConveyorLane(target) {
   const geometry = getTargetGeometry(target);
   const conveyor = getConveyorConfig(target.laneIndex);
+  const direction = getConveyorDirection(target.laneIndex);
   const trackTop = geometry.laneTop + conveyor.minY * geometry.laneHeight;
   const trackBottom = geometry.laneTop + conveyor.maxY * geometry.laneHeight;
   const trackWidth = Math.max(20, Math.min(34, geometry.laneWidth * 0.1));
@@ -832,7 +879,7 @@ function drawConveyorLane(target) {
   [0.2, 0.5, 0.8].forEach((progress) => {
     const arrowY = trackTop + (trackBottom - trackTop) * progress;
     context.beginPath();
-    if (conveyor.direction > 0) {
+    if (direction > 0) {
       context.moveTo(geometry.centerX, arrowY + 5);
       context.lineTo(geometry.centerX - 4, arrowY - 2);
       context.lineTo(geometry.centerX + 4, arrowY - 2);
@@ -845,11 +892,30 @@ function drawConveyorLane(target) {
     context.fill();
   });
 
+  if (reversalFlashRemaining > 0) {
+    const pulse = 0.55 + Math.sin(animationTime * 12) * 0.25;
+    context.globalAlpha = pulse;
+    context.strokeStyle = "#fff0a8";
+    context.lineWidth = 3;
+    context.shadowColor = "#e2b64f";
+    context.shadowBlur = 12;
+    context.beginPath();
+    context.moveTo(geometry.centerX, trackTop + 3);
+    context.lineTo(geometry.centerX, trackBottom - 3);
+    context.stroke();
+    context.shadowBlur = 0;
+    context.globalAlpha = 1;
+  }
+
   context.fillStyle = "#694a23";
   context.font = "bold 10px Georgia, serif";
   context.textAlign = "center";
   context.fillText(
-    conveyor.direction > 0 ? "BELT DOWN" : "BELT UP",
+    reversalFlashRemaining > 0
+      ? "REVERSED!"
+      : direction > 0
+        ? "BELT DOWN"
+        : "BELT UP",
     geometry.centerX,
     trackTop - 5
   );
@@ -1154,6 +1220,7 @@ function update(deltaSeconds) {
   if (gameState === GAME_STATES.PLAYING) {
     const config = resourceConfigs[currentLevel];
     animationTime = (animationTime + deltaSeconds) % (Math.PI * 2);
+    reversalFlashRemaining = Math.max(0, reversalFlashRemaining - deltaSeconds);
     resources.inkIntegrity = Math.max(
       0,
       resources.inkIntegrity - config.inkDrainPerSecond * deltaSeconds

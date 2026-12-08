@@ -135,7 +135,7 @@
           <p class="folio-colophon">SIGILLUM · CUSTODIA · MEMORIA</p>
         </div>
         <p id="canvas-description" class="visually-hidden">
-          The canvas shows parallel golden rays, an adjustable collimator, moving target apertures, and vertical conveyor tracks with direction arrows. The Level 1 target moves down; in Level 2, the left target moves up and the right target moves down. Click a lane to select it, click the device to activate it, or click the page to reposition it.
+          The canvas shows parallel golden rays, an adjustable collimator, moving target apertures, and vertical conveyor tracks with direction arrows. The Level 1 target moves down; in Level 2, the left target moves up and the right target moves down. Conveyor directions reverse together after every third valid activation. Click a lane to select it, click the device to activate it, or click the page to reposition it.
         </p>
         <div class="mechanism-panel">
           <div id="lane-selector" class="lane-selector" role="group" aria-label="Select Level 2 lane" hidden>
@@ -195,6 +195,7 @@
           <li>Mouse: click a lane to select it, the device to activate it, or the page to reposition it.</li>
           <li>Watch the HUD and fading manuscript marginalia; low ink warns, and zero causes Game Over.</li>
           <li>Follow the conveyor arrows: target apertures move along their marked lanes.</li>
+          <li>Every third valid collimator activation reverses all conveyor directions; the HUD shows the activation count.</li>
         </ul>
         <div class="panel-actions">
           <button class="secondary-button" type="button" data-panel-target="menu-panel">Back to Main Menu</button>
@@ -239,7 +240,7 @@
         </div>
       </section>
 
-      <footer>Phase 12 conveyor movement · Reversal mechanic not implemented</footer>
+      <footer>Phase 13 · Every third valid activation reverses the conveyors</footer>
     </main>
   </body>
 </html>
