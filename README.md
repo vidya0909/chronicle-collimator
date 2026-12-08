@@ -18,6 +18,8 @@ Phase 16 completes Level 2 as the Complex Dual-Target Challenge. Two independent
 
 Phase 17 combines the resource and performance displays into one responsive parchment HUD. It shows the current level and name, Ink Integrity, Seal Energy, score and alignment counts, activation count, conveyor directions, and current target status. Low Ink Integrity and low Seal Energy have distinct warning treatments; the canvas keeps directional arrows and uses text only for the temporary reversal effect.
 
+Phase 18 adds accessible pause, victory, and Game Over screens. Pausing stops the animation loop and resource drain; victory reports completed targets, final score, and the share of Seal Energy remaining, while Game Over names the failure reason and final score. Each state offers restart and navigation to level selection or the main menu. Restart rebuilds the current level's mechanisms, targets, rays, resources, score, timer, and conveyor state.
+
 ## Run with VS Code Live Server
 
 1. Open this project folder in VS Code.
@@ -27,11 +29,11 @@ Phase 17 combines the resource and performance displays into one responsive parc
 5. Use **A / Left Arrow**, **D / Right Arrow**, **W / Up Arrow**, and **S / Down Arrow** to move the selected collimator. Press **Space** or select **Activate Collimator** to spend a charge, emit the beam, and check alignment.
 6. In Level 2, select a lane with its lane button or click that side of the canvas. Click the mechanism to activate it, or click elsewhere on the page to reposition it.
 7. Every third valid activation reverses the conveyor direction or directions; use the lane arrows and activation counter to track the change.
-8. Align targets quickly and accurately while preserving Seal Energy to maximize score. Press **P** to pause or resume and **R** to restart the current level.
+8. Align targets quickly and accurately while preserving Seal Energy to maximize score. Press **P** to pause or resume and **R** to restart the current level. The pause, victory, and Game Over screens also provide restart and navigation options.
 
 ## Project files
 
-- `index.html` — menu, navigation panels, level cards, level-specific guides, parchment HUD, manuscript environment canvas, settings, and Phase 1 preview
-- `style.css` — responsive parchment, manuscript decorations, unified HUD, warning indicators, tutorial guides, and canvas layout
-- `script.js` — game states, guarded animation loop, configurable resources and scoring, win/Game Over conditions, HUD updates, reusable ray/aperture collision checks, alignment/refund logic, independent lane mechanisms, keyboard/mouse controls, canvas rendering/resizing, navigation, and Phase 1 canvas check
+- `index.html` — menu, navigation panels, level cards, level-specific guides, parchment HUD, game-state screens, manuscript environment canvas, settings, and Phase 1 preview
+- `style.css` — responsive parchment, manuscript decorations, unified HUD, warning indicators, state-screen styling, tutorial guides, and canvas layout
+- `script.js` — game states, guarded animation loop, configurable resources and scoring, win/Game Over summaries, HUD updates, reusable ray/aperture collision checks, alignment/refund logic, independent lane mechanisms, keyboard/mouse controls, canvas rendering/resizing, navigation, and Phase 1 canvas check
 - `assets/` — reserved for project assets in a later phase

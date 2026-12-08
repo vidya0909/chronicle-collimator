@@ -241,6 +241,53 @@
           <button class="secondary-button" type="button" data-panel-target="levels-panel">Back to Level Selection</button>
           <button class="secondary-button" type="button" data-panel-target="menu-panel">Back to Main Menu</button>
         </div>
+        <div
+          id="game-state-overlay"
+          class="game-state-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="pause-state-title"
+          tabindex="-1"
+          hidden
+        >
+          <div class="state-card">
+            <section id="pause-state-screen" class="state-screen" aria-labelledby="pause-state-title" hidden>
+              <p class="section-kicker">The folio rests</p>
+              <h2 id="pause-state-title" tabindex="-1">Game Paused</h2>
+              <p>Your progress is preserved. Resume when you are ready.</p>
+            </section>
+            <section id="victory-state-screen" class="state-screen" aria-labelledby="victory-state-title" hidden>
+              <p class="section-kicker">A chapter completed</p>
+              <h2 id="victory-state-title" tabindex="-1">Victory</h2>
+              <dl class="state-summary">
+                <div>
+                  <dt>Completed targets</dt>
+                  <dd id="victory-target-count">0 / 0</dd>
+                </div>
+                <div>
+                  <dt>Final score</dt>
+                  <dd id="victory-final-score">0</dd>
+                </div>
+                <div>
+                  <dt>Resource efficiency</dt>
+                  <dd id="victory-efficiency">0%</dd>
+                </div>
+              </dl>
+            </section>
+            <section id="game-over-state-screen" class="state-screen" aria-labelledby="game-over-state-title" hidden>
+              <p class="section-kicker">The ink has faded</p>
+              <h2 id="game-over-state-title" tabindex="-1">Game Over</h2>
+              <p id="game-over-reason" class="state-reason"></p>
+              <p class="state-final-score">Final score: <strong id="game-over-final-score">0</strong></p>
+            </section>
+            <div class="state-actions">
+              <button id="state-resume-button" class="primary-button" type="button" hidden>Resume</button>
+              <button id="state-restart-button" class="secondary-button" type="button">Restart Level</button>
+              <button class="secondary-button" type="button" data-panel-target="levels-panel">Level Selection</button>
+              <button class="secondary-button" type="button" data-panel-target="menu-panel">Main Menu</button>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section id="how-to-panel" class="game-panel screen-panel" aria-labelledby="how-to-heading" hidden>

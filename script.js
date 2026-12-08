@@ -11,6 +11,7 @@ const panelNavigationButtons = document.querySelectorAll("[data-panel-target]");
 const levelCards = document.querySelectorAll(".level-card[data-level]");
 const levelStatus = document.querySelector("#level-status");
 const openEnvironmentButton = document.querySelector("#open-environment-button");
+const environmentPanel = document.querySelector("#environment-panel");
 const manuscriptEnvironment = document.querySelector("#manuscript-environment");
 const environmentHeading = document.querySelector("#environment-heading");
 const folioKicker = document.querySelector("#folio-kicker");
@@ -21,6 +22,17 @@ const phaseOneCanvas = document.querySelector("#phase-one-canvas");
 const pauseButton = document.querySelector("#pause-button");
 const restartButton = document.querySelector("#restart-button");
 const gameStateStatus = document.querySelector("#game-state-status");
+const gameStateOverlay = document.querySelector("#game-state-overlay");
+const pauseStateScreen = document.querySelector("#pause-state-screen");
+const victoryStateScreen = document.querySelector("#victory-state-screen");
+const gameOverStateScreen = document.querySelector("#game-over-state-screen");
+const stateResumeButton = document.querySelector("#state-resume-button");
+const stateRestartButton = document.querySelector("#state-restart-button");
+const victoryTargetCount = document.querySelector("#victory-target-count");
+const victoryFinalScore = document.querySelector("#victory-final-score");
+const victoryEfficiency = document.querySelector("#victory-efficiency");
+const gameOverReasonValue = document.querySelector("#game-over-reason");
+const gameOverFinalScore = document.querySelector("#game-over-final-score");
 const resourceHud = document.querySelector(".resource-hud");
 const sealEnergyMeter = document.querySelector("#seal-energy-meter");
 const sealEnergyCard = document.querySelector("#seal-energy-card");
@@ -156,6 +168,7 @@ let pixelRatio = 1;
 let canvasWidth = 0;
 let canvasHeight = 0;
 let reversalFlashRemaining = 0;
+let gameOverReason = "";
 
 function createCollimator() {
   return { x: 0.5, y: 0.5, active: false };
@@ -419,6 +432,42 @@ function selectLane(laneIndex, announce = true) {
   }
 }
 
+function updateGameStateOverlay() {
+  const isPaused = gameState === GAME_STATES.PAUSED;
+  const isWon = gameState === GAME_STATES.WON;
+  const isGameOver = gameState === GAME_STATES.GAME_OVER;
+  const isVisible = isPaused || isWon || isGameOver;
+
+  pauseStateScreen.hidden = !isPaused;
+  victoryStateScreen.hidden = !isWon;
+  gameOverStateScreen.hidden = !isGameOver;
+  stateResumeButton.hidden = !isPaused;
+  gameStateOverlay.hidden = !isVisible;
+
+  if (isWon) {
+    const maximumEnergy = resourceConfigs[currentLevel].maxSealEnergy;
+    const efficiency = Math.round((resources.sealEnergy / maximumEnergy) * 100);
+    const completedTargets = targets.filter((target) => target.reached).length;
+    victoryTargetCount.textContent = `${completedTargets} / ${targets.length}`;
+    victoryFinalScore.textContent = String(scoreStats.totalScore);
+    victoryEfficiency.textContent =
+      `${efficiency}% (${resources.sealEnergy}/${maximumEnergy} charges)`;
+  } else if (isGameOver) {
+    gameOverReasonValue.textContent = gameOverReason;
+    gameOverFinalScore.textContent = String(scoreStats.totalScore);
+  }
+
+  if (isVisible) {
+    const titleId = isPaused
+      ? "pause-state-title"
+      : isWon
+        ? "victory-state-title"
+        : "game-over-state-title";
+    gameStateOverlay.setAttribute("aria-labelledby", titleId);
+    document.getElementById(titleId).focus();
+  }
+}
+
 function setGameState(nextState) {
   if (!Object.values(GAME_STATES).includes(nextState)) {
     throw new Error(`Unknown game state: ${nextState}`);
@@ -427,25 +476,27 @@ function setGameState(nextState) {
   gameState = nextState;
   canvas.dataset.gameState = gameState;
   gameStateStatus.textContent = `State: ${gameState}`;
-  pauseButton.textContent = gameState === GAME_STATES.PAUSED ? "Resume" : "Pause";
-  pauseButton.disabled =
-    gameState !== GAME_STATES.PLAYING && gameState !== GAME_STATES.PAUSED;
-  restartButton.disabled =
-    gameState !== GAME_STATES.PLAYING &&
-    gameState !== GAME_STATES.PAUSED &&
-    gameState !== GAME_STATES.WON &&
-    gameState !== GAME_STATES.GAME_OVER;
+  pauseButton.textContent = "Pause";
+  pauseButton.disabled = gameState !== GAME_STATES.PLAYING;
+  restartButton.disabled = gameState !== GAME_STATES.PLAYING;
   directionButtons.forEach((button) => {
     button.disabled = gameState !== GAME_STATES.PLAYING;
   });
   activationToggle.disabled = gameState !== GAME_STATES.PLAYING;
   laneSelectButtons.forEach((button) => {
-    button.disabled =
-      gameState !== GAME_STATES.PLAYING && gameState !== GAME_STATES.PAUSED;
+    button.disabled = gameState !== GAME_STATES.PLAYING;
   });
 
   if (gameState !== GAME_STATES.PLAYING) {
     movementKeys.clear();
+    stopGameLoop();
+  } else {
+    startGameLoop();
+  }
+
+  updateGameStateOverlay();
+  if (!environmentPanel.hidden) {
+    draw();
   }
 }
 
@@ -453,11 +504,23 @@ function endGame(controlMessage, targetMessage) {
   collimatorsByLevel[currentLevel].forEach((collimator) => {
     collimator.active = false;
   });
+  gameOverReason = targetMessage;
   updateMechanismReadouts();
   setGameState(GAME_STATES.GAME_OVER);
   updateControlFeedback(controlMessage);
   targetStatus.dataset.outcome = "failed";
   targetStatus.textContent = `Game Over: ${targetMessage}`;
+}
+
+function togglePause() {
+  if (gameState === GAME_STATES.PLAYING) {
+    setGameState(GAME_STATES.PAUSED);
+    updateControlFeedback("Game paused.");
+  } else if (gameState === GAME_STATES.PAUSED) {
+    setGameState(GAME_STATES.PLAYING);
+    updateControlFeedback("Game resumed.");
+    pauseButton.focus();
+  }
 }
 
 function showPanel(panelId) {
@@ -477,11 +540,9 @@ function showPanel(panelId) {
     selectLane(Math.min(selectedLaneIndex, getLaneCount() - 1), false);
     setGameState(GAME_STATES.PLAYING);
     resizeCanvas();
-    startGameLoop();
     return;
   }
 
-  stopGameLoop();
   setGameState(GAME_STATES.MENU);
 
   if (panelId === "phase-one-panel") {
@@ -988,13 +1049,15 @@ function restartCurrentLevel() {
   resetResources();
   resetScoreStats();
   animationTime = 0;
+  reversalFlashRemaining = 0;
+  gameOverReason = "";
   movementKeys.clear();
   setGameState(GAME_STATES.PLAYING);
   selectLane(0, false);
   updateTargets(0);
-  startGameLoop();
   draw();
   updateControlFeedback(`Level ${currentLevel} restarted.`);
+  canvas.focus();
 }
 
 function handleCanvasClick(event) {
@@ -1507,6 +1570,11 @@ function draw() {
 }
 
 function gameLoop(timestamp) {
+  if (gameState !== GAME_STATES.PLAYING || environmentPanel.hidden) {
+    stopGameLoop();
+    return;
+  }
+
   const deltaSeconds = previousFrameTime === null
     ? 0
     : Math.min((timestamp - previousFrameTime) / 1000, 0.05);
@@ -1514,7 +1582,12 @@ function gameLoop(timestamp) {
 
   update(deltaSeconds);
   draw();
-  frameRequestId = window.requestAnimationFrame(gameLoop);
+  if (gameState === GAME_STATES.PLAYING && !environmentPanel.hidden) {
+    frameRequestId = window.requestAnimationFrame(gameLoop);
+  } else {
+    frameRequestId = null;
+    previousFrameTime = null;
+  }
 }
 
 function startGameLoop() {
@@ -1587,6 +1660,8 @@ levelCards.forEach((card) => {
     folioTitle.textContent = isLevelTwo ? "The Sealed Archive" : "The First Leaf";
     currentLevel = Number(level);
     selectedLaneIndex = 0;
+    reversalFlashRemaining = 0;
+    gameOverReason = "";
     collimatorsByLevel[currentLevel] = Array.from(
       { length: getLaneCount() },
       createCollimator
@@ -1611,16 +1686,39 @@ soundToggle.addEventListener("click", () => {
 });
 
 pauseButton.addEventListener("click", () => {
-  if (gameState === GAME_STATES.PLAYING) {
-    setGameState(GAME_STATES.PAUSED);
-    updateControlFeedback("Game paused.");
-  } else if (gameState === GAME_STATES.PAUSED) {
-    setGameState(GAME_STATES.PLAYING);
-    updateControlFeedback("Game resumed.");
-  }
+  togglePause();
 });
 
 restartButton.addEventListener("click", restartCurrentLevel);
+stateResumeButton.addEventListener("click", togglePause);
+stateRestartButton.addEventListener("click", restartCurrentLevel);
+
+gameStateOverlay.addEventListener("keydown", (event) => {
+  if (event.key !== "Tab") {
+    return;
+  }
+
+  const focusableButtons = Array.from(
+    gameStateOverlay.querySelectorAll("button:not([disabled])")
+  ).filter((button) => !button.closest("[hidden]"));
+  const firstButton = focusableButtons[0];
+  const lastButton = focusableButtons[focusableButtons.length - 1];
+  const activeElement = document.activeElement;
+  const dialogTitle = document.getElementById(
+    gameStateOverlay.getAttribute("aria-labelledby")
+  );
+
+  if (
+    event.shiftKey &&
+    (activeElement === firstButton || activeElement === dialogTitle)
+  ) {
+    event.preventDefault();
+    lastButton.focus();
+  } else if (!event.shiftKey && activeElement === lastButton) {
+    event.preventDefault();
+    firstButton.focus();
+  }
+});
 
 laneSelectButtons.forEach((button) => {
   button.addEventListener("click", () => {
@@ -1663,13 +1761,7 @@ document.addEventListener("keydown", (event) => {
 
   if (event.code === "KeyP" && !event.repeat) {
     event.preventDefault();
-    if (gameState === GAME_STATES.PLAYING) {
-      setGameState(GAME_STATES.PAUSED);
-      updateControlFeedback("Game paused.");
-    } else if (gameState === GAME_STATES.PAUSED) {
-      setGameState(GAME_STATES.PLAYING);
-      updateControlFeedback("Game resumed.");
-    }
+    togglePause();
     return;
   }
 
