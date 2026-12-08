@@ -29,6 +29,13 @@ const inkIntegrityMeter = document.querySelector("#ink-integrity-meter");
 const inkIntegrityValue = document.querySelector("#ink-integrity-value");
 const inkWarning = document.querySelector("#ink-warning");
 const activationCounterValue = document.querySelector("#activation-counter-value");
+const scoreValue = document.querySelector("#score-value");
+const bestScoreValue = document.querySelector("#best-score-value");
+const bestScoreLabel = document.querySelector("#best-score-label");
+const successfulAlignmentValue = document.querySelector("#successful-alignment-value");
+const failedAttemptValue = document.querySelector("#failed-attempt-value");
+const scoreFeedback = document.querySelector("#score-feedback");
+const scoreStorageWarning = document.querySelector("#score-storage-warning");
 const laneSelector = document.querySelector("#lane-selector");
 const laneSelectButtons = document.querySelectorAll("[data-select-lane]");
 const mechanismPosition = document.querySelector("#mechanism-position");
@@ -109,10 +116,30 @@ const resourceConfigs = {
     inkDrainPerSecond: 0.15
   }
 };
+const scoringConfigs = {
+  1: {
+    alignmentPoints: 100,
+    maxAccuracyBonus: 50,
+    maxEfficiencyBonus: 30,
+    maxSpeedBonus: 50,
+    speedBonusWindowSeconds: 45
+  },
+  2: {
+    alignmentPoints: 100,
+    maxAccuracyBonus: 50,
+    maxEfficiencyBonus: 30,
+    maxSpeedBonus: 50,
+    speedBonusWindowSeconds: 90
+  }
+};
+const bestScoresStorageKey = "parchmentSealCollimatorBestScores";
 
 let gameState = GAME_STATES.MENU;
 let currentLevel = Number(manuscriptEnvironment.dataset.level);
 let resources = createResources(currentLevel);
+let scoreStats = createScoreStats();
+let bestScoresByLevel = loadBestScores();
+let levelElapsedSeconds = 0;
 let selectedLaneIndex = 0;
 let targets = createTargets(currentLevel);
 let rays = createRays(1);
@@ -176,6 +203,116 @@ function createResources(level) {
     inkIntegrity: 100,
     activationCount: 0
   };
+}
+
+function createScoreStats() {
+  return {
+    totalScore: 0,
+    successfulAlignments: 0,
+    failedAttempts: 0
+  };
+}
+
+function loadBestScores() {
+  const emptyScores = { 1: 0, 2: 0 };
+  try {
+    const storedScores = window.localStorage.getItem(bestScoresStorageKey);
+    if (storedScores === null) {
+      return emptyScores;
+    }
+
+    const parsedScores = JSON.parse(storedScores);
+    if (
+      !parsedScores ||
+      !Number.isSafeInteger(parsedScores[1]) ||
+      parsedScores[1] < 0 ||
+      !Number.isSafeInteger(parsedScores[2]) ||
+      parsedScores[2] < 0
+    ) {
+      throw new TypeError("Saved best-score data has an invalid format.");
+    }
+    return { 1: parsedScores[1], 2: parsedScores[2] };
+  } catch (error) {
+    console.error("Could not load saved best scores.", error);
+    scoreStorageWarning.hidden = false;
+    return emptyScores;
+  }
+}
+
+function saveBestScores() {
+  try {
+    window.localStorage.setItem(bestScoresStorageKey, JSON.stringify(bestScoresByLevel));
+  } catch (error) {
+    console.error("Could not save best scores.", error);
+    scoreStorageWarning.hidden = false;
+  }
+}
+
+function updateScoreHud(feedback) {
+  scoreValue.textContent = String(scoreStats.totalScore);
+  bestScoreValue.textContent = String(bestScoresByLevel[currentLevel]);
+  bestScoreLabel.textContent = `Best Score (Level ${currentLevel})`;
+  successfulAlignmentValue.textContent = String(scoreStats.successfulAlignments);
+  failedAttemptValue.textContent = String(scoreStats.failedAttempts);
+  if (feedback !== undefined) {
+    scoreFeedback.textContent = feedback;
+  }
+}
+
+function resetScoreStats() {
+  scoreStats = createScoreStats();
+  levelElapsedSeconds = 0;
+  updateScoreHud("Complete target alignments to earn points.");
+}
+
+function calculateTargetReward(target) {
+  const config = scoringConfigs[currentLevel];
+  const maxEnergy = resourceConfigs[currentLevel].maxSealEnergy;
+  const accuracyBonus = Math.round(
+    config.maxAccuracyBonus / (target.failedAttempts + 1)
+  );
+  const efficiencyRatio = Math.max(
+    0,
+    Math.min(1, resources.sealEnergy / maxEnergy)
+  );
+  const efficiencyBonus = Math.round(
+    config.maxEfficiencyBonus * efficiencyRatio
+  );
+  const speedRatio = Math.max(
+    0,
+    1 - levelElapsedSeconds / config.speedBonusWindowSeconds
+  );
+  const speedBonus = Math.round(config.maxSpeedBonus * speedRatio);
+
+  return {
+    alignment: config.alignmentPoints,
+    accuracy: accuracyBonus,
+    efficiency: efficiencyBonus,
+    speed: speedBonus,
+    total: config.alignmentPoints + accuracyBonus + efficiencyBonus + speedBonus
+  };
+}
+
+function awardTargetScore(target) {
+  if (target.rewarded) {
+    return;
+  }
+
+  target.rewarded = true;
+  const reward = calculateTargetReward(target);
+  scoreStats.totalScore += reward.total;
+  scoreStats.successfulAlignments += 1;
+  const newBest = scoreStats.totalScore > bestScoresByLevel[currentLevel];
+  if (newBest) {
+    bestScoresByLevel[currentLevel] = scoreStats.totalScore;
+    saveBestScores();
+  }
+  updateScoreHud(
+    `Target ${target.label} aligned: +${reward.total} ` +
+    `(alignment ${reward.alignment}, accuracy +${reward.accuracy}, ` +
+    `efficiency +${reward.efficiency}, speed +${reward.speed}).` +
+    (newBest ? " New level best!" : "")
+  );
 }
 
 function resetResources() {
@@ -492,6 +629,8 @@ function createTargets(level) {
     reached: false,
     failed: false,
     attempts: 0,
+    failedAttempts: 0,
+    rewarded: false,
     conveyorOffset: 0,
     effectRemaining: 0
   }));
@@ -670,6 +809,7 @@ function updateTargets(deltaSeconds) {
       target.effectRemaining = 1.15;
       target.failed = false;
       restoreSealEnergy();
+      awardTargetScore(target);
     } else if (collimator.active && target.attempts > 0 && !reached) {
       target.failed = true;
     }
@@ -737,6 +877,14 @@ function setCollimatorActive(isActive, laneIndex = selectedLaneIndex) {
     target.attempts += 1;
     const alignment = detectBeamAlignment(target);
     target.failed = !alignment.aligned;
+    if (!alignment.aligned) {
+      target.failedAttempts += 1;
+      scoreStats.failedAttempts += 1;
+      updateScoreHud(
+        `Failed alignment attempt ${scoreStats.failedAttempts}. ` +
+        "No points awarded; adjust and retry."
+      );
+    }
     alignmentResult = alignment.aligned
       ? "successful alignment - every ray passed through the aperture."
       : `alignment failed - ${alignment.raysPassed} of ${alignment.raysChecked} rays passed. Adjust and retry.`;
@@ -779,6 +927,7 @@ function restartCurrentLevel() {
   targets = createTargets(currentLevel);
   rays = createRays(getLaneCount());
   resetResources();
+  resetScoreStats();
   animationTime = 0;
   movementKeys.clear();
   setGameState(GAME_STATES.PLAYING);
@@ -1220,6 +1369,7 @@ function update(deltaSeconds) {
   if (gameState === GAME_STATES.PLAYING) {
     const config = resourceConfigs[currentLevel];
     animationTime = (animationTime + deltaSeconds) % (Math.PI * 2);
+    levelElapsedSeconds += deltaSeconds;
     reversalFlashRemaining = Math.max(0, reversalFlashRemaining - deltaSeconds);
     resources.inkIntegrity = Math.max(
       0,
@@ -1381,7 +1531,12 @@ levelCards.forEach((card) => {
     folioTitle.textContent = card.querySelector(".level-caption").textContent;
     currentLevel = Number(level);
     selectedLaneIndex = 0;
+    collimatorsByLevel[currentLevel] = Array.from(
+      { length: getLaneCount() },
+      createCollimator
+    );
     resetResources();
+    resetScoreStats();
     targets = createTargets(currentLevel);
     rays = createRays(getLaneCount());
     selectLane(0, false);
@@ -1528,4 +1683,5 @@ window.addEventListener("resize", () => {
 
 updateMechanismReadouts();
 updateResourceHud();
+updateScoreHud();
 setGameState(GAME_STATES.MENU);

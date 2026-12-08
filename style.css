@@ -442,6 +442,54 @@ button:disabled:hover {
   animation: low-ink-pulse 1.4s ease-in-out infinite;
 }
 
+.score-hud {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 12px;
+  border: 1px solid rgba(121, 85, 47, 0.38);
+  background: rgba(247, 237, 208, 0.72);
+}
+
+.score-card {
+  display: grid;
+  align-content: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 7px;
+  color: #5e472d;
+  text-align: center;
+}
+
+.score-card span {
+  color: #674822;
+  font-size: 0.76rem;
+  font-weight: bold;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.score-card strong {
+  color: #765324;
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-feedback,
+.score-storage-warning {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  color: #5e472d;
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.score-storage-warning {
+  color: #8d3528;
+  font-weight: bold;
+}
+
 .resource-card {
   display: grid;
   align-content: center;
@@ -926,6 +974,12 @@ footer {
   .resource-hud {
     grid-template-columns: 1fr;
     gap: 4px;
+    padding: 8px;
+  }
+
+  .score-hud {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
     padding: 8px;
   }
 

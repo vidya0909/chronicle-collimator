@@ -98,6 +98,30 @@
             <p><strong id="activation-counter-value">0</strong><span>valid activations</span></p>
           </div>
         </div>
+        <div class="score-hud" role="group" aria-label="Score and performance">
+          <div class="score-card">
+            <span>Total Score</span>
+            <strong id="score-value">0</strong>
+          </div>
+          <div class="score-card">
+            <span id="best-score-label">Best Score (Level 1)</span>
+            <strong id="best-score-value">0</strong>
+          </div>
+          <div class="score-card">
+            <span>Successful Alignments</span>
+            <strong id="successful-alignment-value">0</strong>
+          </div>
+          <div class="score-card">
+            <span>Failed Attempts</span>
+            <strong id="failed-attempt-value">0</strong>
+          </div>
+          <p id="score-feedback" class="score-feedback" role="status" aria-live="polite">
+            Complete target alignments to earn points.
+          </p>
+          <p id="score-storage-warning" class="score-storage-warning" role="status" aria-live="polite" hidden>
+            Best scores could not be loaded or saved in this browser.
+          </p>
+        </div>
         <div id="manuscript-environment" class="manuscript-page" data-level="1">
           <div class="folio-header">
             <span class="gear-wheel gear-wheel-left" aria-hidden="true"></span>
@@ -194,6 +218,7 @@
           <li><kbd>P</kbd>: pause or resume. <kbd>R</kbd>: restart the current level.</li>
           <li>Mouse: click a lane to select it, the device to activate it, or the page to reposition it.</li>
           <li>Watch the HUD and fading manuscript marginalia; low ink warns, and zero causes Game Over.</li>
+          <li>Earn points for aligned targets; fewer failed attempts, remaining Seal Energy, and faster completion increase rewards.</li>
           <li>Follow the conveyor arrows: target apertures move along their marked lanes.</li>
           <li>Every third valid collimator activation reverses all conveyor directions; the HUD shows the activation count.</li>
         </ul>
@@ -240,7 +265,7 @@
         </div>
       </section>
 
-      <footer>Phase 13 · Every third valid activation reverses the conveyors</footer>
+      <footer>Phase 14 · Score, accuracy, efficiency, and speed rewards</footer>
     </main>
   </body>
 </html>

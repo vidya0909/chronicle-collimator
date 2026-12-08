@@ -10,6 +10,8 @@ Phase 12 adds vertical target conveyors. Level 1 moves downward; Level 2's left 
 
 Phase 13 reverses every conveyor in the current level together on every third valid collimator activation. Blocked activations caused by insufficient Seal Energy do not count. The activation counter appears in the HUD; restarting a level resets the counter, conveyor directions, and reversal effect. A short gold flash and “REVERSED!” label show each reversal.
 
+Phase 14 awards 100 points per aligned target, up to 50 accuracy points (reduced by failed attempts on that target), up to 30 resource-efficiency points based on remaining Seal Energy, and up to 50 speed points. The speed bonus decreases linearly to zero after 45 seconds in Level 1 or 90 seconds in Level 2. Level 2 uses the longer window for its two-target objective. The HUD tracks total score, per-level best score, successful alignments, and failed attempts. Best scores persist in browser storage; restarting resets the current run's score and performance counters but retains best scores.
+
 ## Run with VS Code Live Server
 
 1. Open this project folder in VS Code.
@@ -19,11 +21,11 @@ Phase 13 reverses every conveyor in the current level together on every third va
 5. Use **A / Left Arrow**, **D / Right Arrow**, **W / Up Arrow**, and **S / Down Arrow** to move the selected collimator. Press **Space** or select **Activate Collimator** to spend a charge, emit the beam, and check alignment.
 6. In Level 2, select a lane with its lane button or click that side of the canvas. Click the mechanism to activate it, or click elsewhere on the page to reposition it.
 7. Every third valid activation reverses the conveyor direction or directions; use the lane arrows and activation counter to track the change.
-7. Press **P** to pause or resume and **R** to restart the current level. The **How to Play** menu contains the complete control guide.
+8. Align targets quickly and accurately while preserving Seal Energy to maximize score. Press **P** to pause or resume and **R** to restart the current level.
 
 ## Project files
 
 - `index.html` — menu, navigation panels, level cards, manuscript environment canvas, settings, and Phase 1 preview
 - `style.css` — responsive parchment, manuscript decorations, and responsive canvas layout
-- `script.js` — game states, guarded animation loop, configurable resources, HUD updates, reusable ray/aperture collision checks, alignment/refund logic, independent lane mechanisms, keyboard/mouse controls, canvas rendering/resizing, navigation, and Phase 1 canvas check
+- `script.js` — game states, guarded animation loop, configurable resources and scoring, HUD updates, reusable ray/aperture collision checks, alignment/refund logic, independent lane mechanisms, keyboard/mouse controls, canvas rendering/resizing, navigation, and Phase 1 canvas check
 - `assets/` — reserved for project assets in a later phase
