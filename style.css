@@ -16,7 +16,9 @@ body {
   min-height: 100vh;
   margin: 0;
   background:
-    radial-gradient(ellipse at 50% 35%, rgba(255, 249, 224, 0.8), transparent 68%),
+    radial-gradient(ellipse at 50% 35%, rgba(255, 249, 224, 0.78), transparent 68%),
+    repeating-linear-gradient(2deg, transparent 0 7px, rgba(104, 74, 37, 0.025) 8px, transparent 10px),
+    radial-gradient(ellipse at 15% 20%, rgba(255, 255, 235, 0.22), transparent 32%),
     linear-gradient(135deg, #eadbb8, #d9c292);
 }
 
@@ -120,6 +122,11 @@ h1 {
   margin: 0 auto;
 }
 
+.menu-button {
+  min-height: 58px;
+  letter-spacing: 0.035em;
+}
+
 button {
   min-height: 48px;
   padding: 11px 20px;
@@ -179,24 +186,27 @@ button:focus-visible {
 
 .level-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-  max-width: 600px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
   margin: 0 auto;
 }
 
 .level-card {
   display: flex;
-  min-height: 190px;
+  min-width: 0;
+  min-height: 225px;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 7px;
+  padding: 14px 12px;
   border: 2px solid #a4824d;
   background:
     radial-gradient(ellipse at center, rgba(255, 250, 226, 0.94), rgba(228, 207, 164, 0.92));
   box-shadow: inset 0 0 0 4px rgba(255, 248, 224, 0.48), 0 4px 12px rgba(75, 48, 22, 0.12);
   color: #50391f;
+  text-align: center;
+  transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease, opacity 160ms ease;
 }
 
 .level-card:hover,
@@ -216,12 +226,61 @@ button:disabled {
 button:disabled:hover {
   background: linear-gradient(#805a30, #674522);
   box-shadow: none;
+  transform: translateY(-2px);
+}
+
+.level-card-top {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.level-state,
+.difficulty-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 23px;
+  padding: 3px 7px;
+  border: 1px solid rgba(135, 95, 40, 0.5);
+  border-radius: 999px;
+  background: rgba(255, 249, 225, 0.58);
+  color: #674822;
+  font-size: 0.69rem;
+  font-weight: bold;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.level-card.is-locked {
+  border-color: #9d927d;
+  background: linear-gradient(145deg, #e5dfd0, #d2c7af);
+  color: #756d60;
+  opacity: 0.7;
+}
+
+.level-card.is-locked .level-seal {
+  border-color: #999080;
+  background: #d3ccbd;
+  color: #756d60;
+}
+
+.level-card.is-complete {
+  border-color: #82904c;
+  background: radial-gradient(ellipse at center, #fff8df, #d9d59e);
+}
+
+.level-card.is-complete .level-state {
+  border-color: #788743;
+  color: #42552e;
 }
 
 .level-seal {
   display: grid;
-  width: 50px;
-  height: 50px;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
   place-items: center;
   border: 2px solid #a4824d;
   border-radius: 50%;
@@ -232,14 +291,107 @@ button:disabled:hover {
 }
 
 .level-name {
-  font-size: 1.18rem;
+  color: #85602e;
+  font-size: 0.78rem;
   font-weight: bold;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.level-title {
+  color: #50391f;
+  font-size: 1.02rem;
+  font-weight: bold;
+  line-height: 1.25;
 }
 
 .level-caption {
+  display: -webkit-box;
+  overflow: hidden;
+  min-height: 3.8em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
   color: #765d3b;
-  font-size: 0.93rem;
+  font-size: 0.79rem;
   font-style: italic;
+  line-height: 1.28;
+}
+
+.difficulty-tag {
+  margin-top: 2px;
+  color: #76552d;
+}
+
+.difficulty-tag[data-difficulty="expert"],
+.difficulty-tag[data-difficulty="master"] {
+  border-color: rgba(145, 75, 43, 0.62);
+  color: #8d3e2b;
+}
+
+.progress-summary {
+  max-width: 480px;
+  margin: 18px auto 0;
+}
+
+.progress-summary .panel-status {
+  margin: 0 0 8px;
+  font-weight: bold;
+}
+
+.progress-summary progress {
+  width: 100%;
+  height: 16px;
+  overflow: hidden;
+  border: 1px solid #79552f;
+  border-radius: 2px;
+  background: #d3c09a;
+  appearance: none;
+}
+
+.progress-summary progress::-webkit-progress-bar {
+  background: #d3c09a;
+}
+
+.progress-summary progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #9d7131, #e8c35e);
+}
+
+.progress-summary progress::-moz-progress-bar {
+  background: linear-gradient(90deg, #9d7131, #e8c35e);
+}
+
+.progress-warning {
+  color: #8d3528;
+}
+
+.level-briefing {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  text-align: left;
+}
+
+.level-briefing > div {
+  padding: 16px;
+  border: 1px solid rgba(121, 85, 47, 0.44);
+  background: linear-gradient(145deg, rgba(255, 249, 226, 0.7), rgba(226, 205, 158, 0.62));
+}
+
+.level-briefing h3 {
+  margin: 0 0 8px;
+  color: #674822;
+  font-size: 1rem;
+}
+
+.level-briefing p {
+  margin: 7px 0 0;
+  color: #5e472d;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.intro-actions {
+  gap: 12px;
 }
 
 .level-actions {
@@ -449,6 +601,18 @@ button:disabled:hover {
   box-shadow: inset 0 0 0 3px rgba(255, 248, 224, 0.5);
 }
 
+.game-level-label {
+  margin: 0;
+  padding: 4px 8px 10px;
+  color: #674822;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.9rem;
+  font-weight: bold;
+  letter-spacing: 0.09em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
 .game-hud .resource-hud {
   margin: 0;
   padding: 6px 6px 10px;
@@ -498,6 +662,11 @@ button:disabled:hover {
 .score-card .conveyor-direction-value {
   font-size: 0.92rem;
   line-height: 1.35;
+}
+
+.timer-card[data-warning="true"] strong {
+  color: #a23a2b;
+  animation: low-ink-pulse 1.4s ease-in-out infinite;
 }
 
 .score-feedback,
@@ -1128,6 +1297,17 @@ canvas {
   font-size: clamp(1.7rem, 5vw, 2.4rem);
 }
 
+.final-victory-message {
+  margin-top: 18px !important;
+  color: #78551f !important;
+  font-weight: bold;
+  letter-spacing: 0.1em;
+}
+
+.victory-progress {
+  font-weight: bold;
+}
+
 .state-screen > p:not(.section-kicker) {
   margin: 14px 0 0;
   color: #665039;
@@ -1194,6 +1374,14 @@ footer {
   .score-hud {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
+  .level-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .level-briefing {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 520px) {
@@ -1215,7 +1403,7 @@ footer {
   }
 
   .level-card {
-    min-height: 165px;
+    min-height: 190px;
   }
 
   .manuscript-page {
