@@ -94,7 +94,7 @@ There is no build or install step. Live Server is recommended for browser storag
 
 ## Screenshots
 
-Screenshots are not bundled yet. Add captures of the main menu, chapter selection, gameplay, and final victory to a `screenshots/` folder and link them here.
+Screenshots are not bundled yet. Add captures of the main menu, chapter selection, gameplay
 
 ## Validation
 
